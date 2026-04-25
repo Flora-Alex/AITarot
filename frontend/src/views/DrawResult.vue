@@ -1,11 +1,16 @@
 <template>
   <div class="draw-result">
+    <!-- 调试信息 -->
+    <div style="position: fixed; top: 10px; right: 10px; background: rgba(0,0,0,0.8); color: white; padding: 10px; border-radius: 5px; z-index: 9999;">
+      当前步骤: {{ currentStep }}
+    </div>
+    
     <!-- 指引页面 -->
-    <div v-if="step === 'guide'" class="guide-container">
-      <h1 class="spread-title">韦特塔罗-<span class="highlight">{{ spread.id === 'three-card' ? '无牌阵三张' : '爱情十字牌阵' }}</span></h1>
+    <div v-if="currentStep === 'guide'" class="guide-container">
+      <h1 class="spread-title">韦特塔罗-<span class="highlight">{{ selectedSpread.id === 'three-card' ? '无牌阵三张' : '爱情十字牌阵' }}</span></h1>
       
       <div class="guide-list">
-        <div v-for="(item, i) in guideItems" :key="i" class="guide-item">
+        <div v-for="(item, i) in getGuideItems" :key="i" class="guide-item">
           <div class="guide-number">{{ i + 1 }}</div>
           <div class="guide-text">
             <span class="guide-title">{{ item.title }}</span>
@@ -14,13 +19,13 @@
         </div>
       </div>
       
-      <button @click="startDrawing" class="start-draw-btn">
+      <button @click="handleStartDraw" class="start-draw-btn">
         开始抽牌
       </button>
     </div>
     
     <!-- 洗牌动画 -->
-    <div v-else-if="step === 'shuffle'" class="shuffle-animation">
+    <div v-else-if="currentStep === 'shuffle'" class="shuffle-animation">
       <div class="shuffle-container">
         <div v-for="i in 12" :key="i" class="shuffle-card">
           ✨
@@ -31,11 +36,11 @@
     
     <!-- 结果展示 -->
     <div v-else class="result-container">
-      <h1 class="spread-name">{{ spread.name }}</h1>
+      <h1 class="spread-name">{{ selectedSpread.name }}</h1>
       
       <div class="spread-layout">
-        <div v-if="spread.id === 'three-card'" class="three-card-layout">
-          <div v-for="(card, i) in drawnCards" :key="i" class="card-item">
+        <div v-if="selectedSpread.id === 'three-card'" class="three-card-layout">
+          <div v-for="(card, i) in cardsResult" :key="i" class="card-item">
             <div class="card-number">位置 {{ i + 1 }}</div>
             <div class="card-display">
               <span class="card-name">{{ card.nameCn }}</span>
@@ -47,43 +52,43 @@
         <div v-else class="cross-layout">
           <div class="card-item top">
             <div class="card-number">位置 3</div>
-            <div class="card-display" v-if="drawnCards[2]">
-              <span class="card-name">{{ drawnCards[2].nameCn }}</span>
-              <span class="card-position">{{ drawnCards[2].upright ? '正位' : '逆位' }}</span>
+            <div class="card-display" v-if="cardsResult[2]">
+              <span class="card-name">{{ cardsResult[2].nameCn }}</span>
+              <span class="card-position">{{ cardsResult[2].upright ? '正位' : '逆位' }}</span>
             </div>
           </div>
           
           <div class="cross-middle">
             <div class="card-item left">
               <div class="card-number">位置 1</div>
-              <div class="card-display" v-if="drawnCards[0]">
-                <span class="card-name">{{ drawnCards[0].nameCn }}</span>
-                <span class="card-position">{{ drawnCards[0].upright ? '正位' : '逆位' }}</span>
+              <div class="card-display" v-if="cardsResult[0]">
+                <span class="card-name">{{ cardsResult[0].nameCn }}</span>
+                <span class="card-position">{{ cardsResult[0].upright ? '正位' : '逆位' }}</span>
               </div>
             </div>
             
             <div class="card-item center">
               <div class="card-number">位置 4</div>
-              <div class="card-display" v-if="drawnCards[3]">
-                <span class="card-name">{{ drawnCards[3].nameCn }}</span>
-                <span class="card-position">{{ drawnCards[3].upright ? '正位' : '逆位' }}</span>
+              <div class="card-display" v-if="cardsResult[3]">
+                <span class="card-name">{{ cardsResult[3].nameCn }}</span>
+                <span class="card-position">{{ cardsResult[3].upright ? '正位' : '逆位' }}</span>
               </div>
             </div>
             
             <div class="card-item right">
               <div class="card-number">位置 2</div>
-              <div class="card-display" v-if="drawnCards[1]">
-                <span class="card-name">{{ drawnCards[1].nameCn }}</span>
-                <span class="card-position">{{ drawnCards[1].upright ? '正位' : '逆位' }}</span>
+              <div class="card-display" v-if="cardsResult[1]">
+                <span class="card-name">{{ cardsResult[1].nameCn }}</span>
+                <span class="card-position">{{ cardsResult[1].upright ? '正位' : '逆位' }}</span>
               </div>
             </div>
           </div>
           
           <div class="card-item bottom">
             <div class="card-number">位置 5</div>
-            <div class="card-display" v-if="drawnCards[4]">
-              <span class="card-name">{{ drawnCards[4].nameCn }}</span>
-              <span class="card-position">{{ drawnCards[4].upright ? '正位' : '逆位' }}</span>
+            <div class="card-display" v-if="cardsResult[4]">
+              <span class="card-name">{{ cardsResult[4].nameCn }}</span>
+              <span class="card-position">{{ cardsResult[4].upright ? '正位' : '逆位' }}</span>
             </div>
           </div>
         </div>
@@ -101,31 +106,8 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
 
-const router = useRouter()
-const sessionStore = useSessionStore()
-const step = ref('guide') // 'guide', 'shuffle', 'result'
-const drawnCards = ref([])
-const spread = ref(sessionStore.selectedSpread || { id: 'three-card', name: '三张牌解析法', cardCount: 3 })
-
-const guideItems = computed(() => {
-  if (spread.value.id === 'three-card') {
-    return [
-      { title: '万用牌阵第一张' },
-      { title: '万用牌阵第二张' },
-      { title: '万用牌阵第三张' }
-    ]
-  } else {
-    return [
-      { title: '自己目前的心情及想法' },
-      { title: '对方现在的心理及态度' },
-      { title: '彼此现在的状况' },
-      { title: '目前周遭的环境情况' },
-      { title: '彼此关系最后的结果' }
-    ]
-  }
-})
-
-const tarotCards = [
+// 塔罗牌数据
+const tarotCardsList = [
   { id: 'fool', name: 'Fool', nameCn: '愚者' },
   { id: 'magician', name: 'Magician', nameCn: '魔术师' },
   { id: 'high-priestess', name: 'High Priestess', nameCn: '女祭司' },
@@ -150,31 +132,66 @@ const tarotCards = [
   { id: 'world', name: 'World', nameCn: '世界' }
 ]
 
-const shuffle = (array) => {
+// 工具函数 - 洗牌
+function shuffleCards(array) {
   const newArray = [...array]
   for (let i = newArray.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(Math.random() * (i + 1));
     [newArray[i], newArray[j]] = [newArray[j], newArray[i]]
   }
   return newArray
 }
 
-const startDrawing = async () => {
-  step.value = 'shuffle'
+// 状态
+const router = useRouter()
+const sessionStore = useSessionStore()
+const currentStep = ref('guide')
+const cardsResult = ref([])
+const selectedSpread = ref(sessionStore.selectedSpread || { id: 'three-card', name: '三张牌解析法', cardCount: 3 })
+
+// 计算属性 - 获取指引内容
+const getGuideItems = computed(() => {
+  if (selectedSpread.value.id === 'three-card') {
+    return [
+      { title: '万用牌阵第一张' },
+      { title: '万用牌阵第二张' },
+      { title: '万用牌阵第三张' }
+    ]
+  } else {
+    return [
+      { title: '自己目前的心情及想法' },
+      { title: '对方现在的心理及态度' },
+      { title: '彼此现在的状况' },
+      { title: '目前周遭的环境情况' },
+      { title: '彼此关系最后的结果' }
+    ]
+  }
+})
+
+// 处理开始抽牌
+async function handleStartDraw() {
+  console.log('开始抽牌动画')
+  currentStep.value = 'shuffle'
+  
   await new Promise(resolve => setTimeout(resolve, 2500))
   
-  const shuffledCards = shuffle(tarotCards)
-  const selectedCards = shuffledCards.slice(0, spread.value.cardCount)
-  drawnCards.value = selectedCards.map(card => ({
+  console.log('洗牌完成，开始抽牌')
+  const shuffled = shuffleCards(tarotCardsList)
+  const selected = shuffled.slice(0, selectedSpread.value.cardCount)
+  const final = selected.map(card => ({
     ...card,
     upright: Math.random() > 0.5
   }))
   
-  sessionStore.setSelectedCards(drawnCards.value)
-  step.value = 'result'
+  console.log('抽牌结果:', final)
+  cardsResult.value = final
+  sessionStore.setSelectedCards(final)
+  
+  console.log('跳转到结果页面')
+  currentStep.value = 'result'
 }
 
-const goToChat = () => {
+function goToChat() {
   router.push('/chat')
 }
 </script>
@@ -205,12 +222,6 @@ const goToChat = () => {
 
 .highlight {
   color: #ff6b6b;
-}
-
-.guide-container .subtitle {
-  color: #aaa;
-  margin-bottom: 2rem;
-  font-size: 1rem;
 }
 
 .guide-list {
@@ -278,6 +289,7 @@ const goToChat = () => {
   box-shadow: 0 10px 40px rgba(102, 126, 234, 0.6);
 }
 
+/* 洗牌动画样式 */
 .shuffle-animation {
   text-align: center;
 }
@@ -373,6 +385,7 @@ const goToChat = () => {
   font-size: 1.5rem;
 }
 
+/* 结果展示样式 */
 .result-container {
   text-align: center;
 }
