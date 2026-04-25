@@ -1,13 +1,12 @@
 <template>
   <div class="draw-result">
-    <!-- 调试信息 -->
+    <!-- 调试信息
     <div style="position: fixed; top: 10px; right: 10px; background: rgba(0,0,0,0.8); color: white; padding: 10px; border-radius: 5px; z-index: 9999;">
       当前步骤: {{ currentStep }}
-    </div>
-    
+    </div> -->
     <!-- 指引页面 -->
     <div v-if="currentStep === 'guide'" class="guide-container">
-      <h1 class="spread-title">韦特塔罗-<span class="highlight">{{ selectedSpread.id === 'three-card' ? '无牌阵三张' : '爱情十字牌阵' }}</span></h1>
+      <h1 class="spread-title">Flora塔罗-<span class="highlight">{{ selectedSpread.id === 'three-card' ? '无牌阵三张' : '爱情十字牌阵' }}</span></h1>
       
       <div class="guide-list">
         <div v-for="(item, i) in getGuideItems" :key="i" class="guide-item">
