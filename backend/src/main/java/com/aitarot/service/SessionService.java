@@ -1,6 +1,6 @@
 package com.aitarot.service;
 
-import com.aitarot.model.CoinResult;
+import com.aitarot.model.ChatMessage;
 import com.aitarot.model.DivinationSession;
 import com.aitarot.model.TarotCard;
 import com.aitarot.model.dto.TarotReadingRequest;
@@ -36,18 +36,6 @@ public class SessionService {
         return null;
     }
 
-    public CoinResult flipCoin(String sessionId) {
-        DivinationSession session = getSession(sessionId);
-        if (session == null) {
-            throw new IllegalArgumentException("Session not found: " + sessionId);
-        }
-        
-        CoinResult coinResult = CoinResult.random();
-        session.setCoinResult(coinResult);
-        saveSession(session);
-        
-        return coinResult;
-    }
 
     public void selectCards(String sessionId, List<TarotCard> cards) {
         DivinationSession session = getSession(sessionId);
@@ -72,5 +60,12 @@ public class SessionService {
     public void saveSession(DivinationSession session) {
         redisTemplate.opsForValue().set(SESSION_KEY_PREFIX + session.getSessionId(), 
                                          session, SESSION_TTL_HOURS, TimeUnit.HOURS);
+    }
+
+    public void addMessage(String sessionId, String role, String content) {
+        DivinationSession session = getSession(sessionId);
+        if (session == null) return;
+        session.getConversationHistory().add(new ChatMessage(role, content));
+        saveSession(session);
     }
 }
