@@ -4,6 +4,7 @@ import com.aitarot.model.CoinResult;
 import com.aitarot.model.dto.CardsSelectRequest;
 import com.aitarot.model.dto.ChatRequest;
 import com.aitarot.model.dto.CoinFlipRequest;
+import com.aitarot.model.dto.TarotReadingRequest;
 import com.aitarot.service.SessionService;
 import com.aitarot.service.TarotAiService;
 import lombok.RequiredArgsConstructor;
@@ -43,5 +44,11 @@ public class TarotController {
     @PostMapping(value = "/interpret", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> interpret(@RequestParam String sessionId) {
         return tarotAiService.interpretTarot(sessionId);
+    }
+
+    @PostMapping(value = "/submit-reading", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<String> submitReading(@RequestBody TarotReadingRequest request) {
+        sessionService.saveReading(request.getSessionId(), request.getQuestion(), request.getSpread(), request.getCards());
+        return tarotAiService.doTarotReading(request.getSessionId(), request.getQuestion(), request.getSpread(), request.getCards());
     }
 }

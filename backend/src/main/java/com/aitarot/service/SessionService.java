@@ -3,6 +3,7 @@ package com.aitarot.service;
 import com.aitarot.model.CoinResult;
 import com.aitarot.model.DivinationSession;
 import com.aitarot.model.TarotCard;
+import com.aitarot.model.dto.TarotReadingRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,17 @@ public class SessionService {
         if (session == null) {
             throw new IllegalArgumentException("Session not found: " + sessionId);
         }
+        session.setSelectedCards(cards);
+        saveSession(session);
+    }
+
+    public void saveReading(String sessionId, String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
+        DivinationSession session = getSession(sessionId);
+        if (session == null) {
+            session = new DivinationSession(sessionId);
+        }
+        session.setUserQuestion(question);
+        session.setSelectedSpread(spread);
         session.setSelectedCards(cards);
         saveSession(session);
     }

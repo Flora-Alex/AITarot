@@ -36,4 +36,12 @@ export const interpretTarot = async (sessionId) => {
   return response
 }
 
+export const submitTarotReading = async (sessionId, { question, spread, cards }) => {
+  const response = await api.post('/tarot/submit-reading', {
+    sessionId, question, spread, cards }, {
+    responseType: 'stream'
+  })
+  return response
+}
+
 export default api
