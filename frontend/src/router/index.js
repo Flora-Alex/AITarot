@@ -7,6 +7,11 @@ const routes = [
     component: () => import('../views/Home.vue')
   },
   {
+    path: '/question',
+    name: 'QuestionInput',
+    component: () => import('../views/QuestionInput.vue')
+  },
+  {
     path: '/spread-select',
     name: 'SpreadSelect',
     component: () => import('../views/SpreadSelect.vue')

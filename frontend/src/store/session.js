@@ -4,6 +4,7 @@ import { ref } from 'vue'
 export const useSessionStore = defineStore('session', () => {
   const sessionId = ref('')
   const coinResult = ref(null)
+  const question = ref('')
   const selectedSpread = ref(null)
   const selectedCards = ref([])
   const messages = ref([])
@@ -14,6 +15,10 @@ export const useSessionStore = defineStore('session', () => {
 
   const setCoinResult = (result) => {
     coinResult.value = result
+  }
+
+  const setQuestion = (q) => {
+    question.value = q
   }
 
   const setSelectedSpread = (spread) => {
@@ -35,11 +40,13 @@ export const useSessionStore = defineStore('session', () => {
   return {
     sessionId,
     coinResult,
+    question,
     selectedSpread,
     selectedCards,
     messages,
     setSessionId,
     setCoinResult,
+    setQuestion,
     setSelectedSpread,
     setSelectedCards,
     addMessage,
