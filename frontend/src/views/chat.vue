@@ -7,7 +7,7 @@
         class="message"
         :class="msg.role"
       >
-        <div class="message-content">{{ msg.content }}</div>
+        <div class="message-content">{{ msg.role === 'assistant' ? formatText(msg.content) : msg.content }}</div>
       </div>
       
       <div v-if="isLoading" class="message assistant typing">
@@ -39,12 +39,28 @@
 <script setup>
 import { ref, watch, nextTick, onMounted } from 'vue'
 import { useSessionStore } from '../store/session'
-import { chat } from '../api'
+import { chat, submitTarotReading } from '../api'
 
 const sessionStore = useSessionStore()
 const inputMessage = ref('')
 const isLoading = ref(false)
 const messagesContainer = ref(null)
+
+const formatText = (text) => {
+  if (!text) return ''
+  let formatted = text
+  // 清理所有的 * 符号
+  formatted = formatted.replace(/\*/g, '')
+  // 在【...】标题前加两个换行
+  formatted = formatted.replace(/(?<!\n)【/g, '\n\n【')
+  // 每个标题后加两个换行
+  formatted = formatted.replace(/(【.+?】)/g, '$1\n\n')
+  // 清理开头的多余换行
+  formatted = formatted.replace(/^\n+/, '')
+  // 合并多个换行，最多保持两个
+  formatted = formatted.replace(/\n{3,}/g, '\n\n')
+  return formatted
+}
 
 const scrollToBottom = () => {
   nextTick(() => {
@@ -70,18 +86,78 @@ const sendMessage = async () => {
     sessionStore.addMessage(aiMsg)
     
     const response = await chat(sessionStore.sessionId, message)
-    const reader = response.data.getReader()
+    const reader = response.body.getReader()
     const decoder = new TextDecoder()
     
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
       const chunk = decoder.decode(value)
-      aiMsg.content += chunk
-      sessionStore.messages = [...sessionStore.messages]
+      if (chunk) {
+        aiMsg.content += chunk
+        sessionStore.messages = [...sessionStore.messages]
+      }
     }
   } catch (error) {
     console.error('发送消息失败:', error)
+    let errorMsg = '发送消息失败。'
+    
+    if (error.message) {
+      errorMsg += ` (${error.message})`
+    }
+    
+    sessionStore.addMessage({
+      role: 'assistant',
+      content: errorMsg
+    })
+  } finally {
+    isLoading.value = false
+  }
+}
+
+const submitReading = async () => {
+  isLoading.value = true
+  
+  try {
+    const aiMsg = { role: 'assistant', content: '' }
+    sessionStore.addMessage(aiMsg)
+    
+    const response = await submitTarotReading(sessionStore.sessionId, {
+      question: sessionStore.question,
+      spread: sessionStore.selectedSpread,
+      cards: sessionStore.selectedCards
+    })
+    
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      const chunk = decoder.decode(value)
+      if (chunk) {
+        aiMsg.content += chunk
+        sessionStore.messages = [...sessionStore.messages]
+      }
+    }
+  } catch (error) {
+    console.error('提交塔罗占卜失败:', error)
+    let errorMsg = '抱歉，占卜分析暂时出现了问题。'
+    
+    if (error.response) {
+      console.error('HTTP状态码:', error.response.status)
+      console.error('响应数据:', error.response.data)
+      errorMsg += ` (错误码: ${error.response.status})`
+    } else if (error.request) {
+      errorMsg += ' 无法连接到服务器，请检查后端是否启动。'
+    } else {
+      errorMsg += ` ${error.message}`
+    }
+    
+    sessionStore.addMessage({
+      role: 'assistant',
+      content: errorMsg
+    })
   } finally {
     isLoading.value = false
   }
@@ -89,10 +165,7 @@ const sendMessage = async () => {
 
 onMounted(() => {
   if (sessionStore.messages.length === 0) {
-    sessionStore.addMessage({
-      role: 'assistant',
-      content: '你好，我是你的塔罗师。请告诉我你想占卜的问题...'
-    })
+    submitReading()
   }
 })
 </script>
@@ -121,6 +194,10 @@ onMounted(() => {
   border-radius: 18px;
   line-height: 1.6;
   animation: fadeIn 0.3s ease;
+}
+
+.message-content {
+  white-space: pre-wrap;
 }
 
 @keyframes fadeIn {

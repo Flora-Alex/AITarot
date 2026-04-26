@@ -32,8 +32,8 @@ const startDivination = async () => {
     const sessionId = 'session-' + Date.now()
     console.log('生成的sessionId:', sessionId)
     sessionStore.setSessionId(sessionId)
-    console.log('准备跳转到 /spread-select')
-    router.push('/spread-select')
+    console.log('准备跳转到 /question')
+    router.push('/question')
   } catch (error) {
     console.error('启动失败:', error)
     errorMessage.value = '启动失败，请稍后重试'

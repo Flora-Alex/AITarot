@@ -12,12 +12,8 @@ spring:
       base-url: https://api.deepseek.com/
       chat:
         options:
-          model: ${OPENAI_MODEL:gpt-4}
+          model: deepseek-v4-flash
           temperature: 0.8
-
-app:
-  tarot:
-    demo-mode: ${DEMO_MODE:true}
 
 server:
   port: 8081

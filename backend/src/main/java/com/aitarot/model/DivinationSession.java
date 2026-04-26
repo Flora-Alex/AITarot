@@ -13,7 +13,6 @@ import java.util.List;
 @AllArgsConstructor
 public class DivinationSession {
     private String sessionId;
-    private CoinResult coinResult;
     private List<TarotCard> selectedCards;
     private String userQuestion;
     private String finalQuestion;
