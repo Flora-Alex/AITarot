@@ -10,17 +10,6 @@ export const createSession = async () => {
   return await response.text()
 }
 
-export const flipCoin = async (sessionId) => {
-  const response = await fetch(`${BASE_URL}/tarot/coin-flip`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ sessionId })
-  })
-  return await response.json()
-}
-
 export const selectCards = async (sessionId, cards) => {
   await fetch(`${BASE_URL}/tarot/cards`, {
     method: 'POST',

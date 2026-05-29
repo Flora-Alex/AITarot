@@ -67,7 +67,7 @@ const spreads = [
     cardCount: 3
   },
   {
-    id: 'cross',
+    id: 'love-cross',
     name: '爱情大十字',
     subtitle: '解析两性关系 & 爱情状况',
     description: [

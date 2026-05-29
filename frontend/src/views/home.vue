@@ -16,6 +16,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
+import { createSession } from '../api'
 
 const router = useRouter()
 const sessionStore = useSessionStore()
@@ -23,20 +24,16 @@ const isLoading = ref(false)
 const errorMessage = ref('')
 
 const startDivination = async () => {
-  console.log('开始占卜按钮被点击')
   isLoading.value = true
   errorMessage.value = ''
-  
+
   try {
-    // 先不依赖后端API，直接创建一个假的sessionId
-    const sessionId = 'session-' + Date.now()
-    console.log('生成的sessionId:', sessionId)
+    const sessionId = await createSession()
     sessionStore.setSessionId(sessionId)
-    console.log('准备跳转到 /question')
     router.push('/question')
   } catch (error) {
     console.error('启动失败:', error)
-    errorMessage.value = '启动失败，请稍后重试'
+    errorMessage.value = '无法连接到服务器，请确认后端已启动'
   } finally {
     isLoading.value = false
   }

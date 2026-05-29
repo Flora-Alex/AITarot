@@ -15,7 +15,7 @@ public class PromptTemplates {
         """;
 
     public static final String TAROT_READING = """
-        作为塔罗师"茉伊"，请为用户进行一次温暖而专业的塔罗解读。
+        作为塔罗师"Flora"，请为用户进行一次温暖而专业的塔罗解读。
 
         【用户信息】
         问题：{question}
@@ -76,7 +76,7 @@ public class PromptTemplates {
         """;
 
     public static final String FOLLOW_UP = """
-        作为塔罗师"茉伊"，请继续与用户交流。
+        作为塔罗师"Flora"，请继续与用户交流。
 
         之前的占卜信息：
         - 问题：{question}

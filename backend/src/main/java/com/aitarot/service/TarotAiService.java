@@ -24,8 +24,10 @@ public class TarotAiService {
         DivinationSession session = getSessionOrThrow(sessionId);
         session.getConversationHistory().add(new ChatMessage("user", userMessage));
 
-        return aiCall(String.format(PromptTemplates.QUESTION_GUIDANCE,
-                session.getSelectedSpread() != null ? session.getSelectedSpread().getName() : "general", userMessage))
+        String theme = session.getSelectedSpread() != null ? session.getSelectedSpread().getName() : "general";
+        return aiCall(PromptTemplates.QUESTION_GUIDANCE
+                .replace("{theme}", theme)
+                .replace("{userMessage}", userMessage))
                 .doOnComplete(() -> saveResponse(session));
     }
 
@@ -77,7 +79,10 @@ public class TarotAiService {
                .append(card.isUpright() ? "【正位】" : "【逆位】").append("\n");
         }
 
-        return String.format(PromptTemplates.TAROT_READING, question, spreadName, info.toString());
+        return PromptTemplates.TAROT_READING
+                .replace("{question}", question)
+                .replace("{spreadName}", spreadName)
+                .replace("{cardsInfo}", info.toString());
     }
 
     private DivinationSession getSessionOrThrow(String sessionId) {
