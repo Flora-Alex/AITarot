@@ -55,8 +55,13 @@ const parseResponseToSections = (text) => {
   if (!text) return []
 
   const sections = []
-  // 清理 * 符号
+  // 清理 markdown 符号和 emoji
   text = text.replace(/\*/g, '')
+  text = text.replace(/^#{1,6}\s*/gm, '')
+  text = text.replace(/^[-—]{3,}\s*$/gm, '')
+  text = text.replace(/^\*{3,}\s*$/gm, '')
+  text = text.replace(/\n{3,}/g, '\n\n')
+  text = text.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}\u{200D}\u{20E3}]/gu, '')
 
   // 按【标题】分割
   const parts = text.split(/(?=【[^】]+】)/)
