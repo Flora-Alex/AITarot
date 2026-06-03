@@ -8,7 +8,7 @@ spring:
       database: 0
   ai:
     openai:
-      api-key: sk-7e662978aa0443e5993a9a08b81517e8
+      api-key: ${DEEPSEEK_API_KEY}
       base-url: https://api.deepseek.com/
       chat:
         options:
