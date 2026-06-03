@@ -1,13 +1,14 @@
 <template>
   <div class="draw-result">
-    <!-- 调试信息
-    <div style="position: fixed; top: 10px; right: 10px; background: rgba(0,0,0,0.8); color: white; padding: 10px; border-radius: 5px; z-index: 9999;">
-      当前步骤: {{ currentStep }}
-    </div> -->
+    <!-- 星空背景 -->
+    <div class="starfield">
+      <div v-for="i in 20" :key="i" class="star" :class="`star-${i}`"></div>
+    </div>
+
     <!-- 指引页面 -->
     <div v-if="currentStep === 'guide'" class="guide-container">
-      <h1 class="spread-title">Flora塔罗-<span class="highlight">{{ selectedSpread.id === 'three-card' ? '无牌阵三张' : '爱情十字牌阵' }}</span></h1>
-      
+      <h1 class="spread-title">Flora 塔罗 — <span class="highlight">{{ selectedSpread.id === 'three-card' ? '无牌阵三张' : '爱情十字牌阵' }}</span></h1>
+
       <div class="guide-list">
         <div v-for="(item, i) in getGuideItems" :key="i" class="guide-item">
           <div class="guide-number">{{ i + 1 }}</div>
@@ -17,83 +18,83 @@
           </div>
         </div>
       </div>
-      
-      <button @click="handleStartDraw" class="start-draw-btn">
+
+      <button @click="handleStartDraw" class="action-btn">
         开始抽牌
       </button>
     </div>
-    
+
     <!-- 洗牌动画 -->
     <div v-else-if="currentStep === 'shuffle'" class="shuffle-animation">
       <div class="shuffle-container">
         <div v-for="i in 12" :key="i" class="shuffle-card">
-          ✨
+          ✦
         </div>
       </div>
-      <h2>抽牌中...</h2>
+      <h2 class="shuffle-text">命运正在交织...</h2>
     </div>
-    
+
     <!-- 结果展示 -->
     <div v-else class="result-container">
       <h1 class="spread-name">{{ selectedSpread.name }}</h1>
-      
+
       <div class="spread-layout">
         <div v-if="selectedSpread.id === 'three-card'" class="three-card-layout">
           <div v-for="(card, i) in cardsResult" :key="i" class="card-item">
-            <div class="card-number">位置 {{ i + 1 }}</div>
+            <div class="card-label">位置 {{ i + 1 }}</div>
             <div class="card-display">
               <span class="card-name">{{ card.nameCn }}</span>
-              <span class="card-position">{{ card.upright ? '正位' : '逆位' }}</span>
+              <span class="card-position" :class="{ reversed: !card.upright }">{{ card.upright ? '正位' : '逆位' }}</span>
             </div>
           </div>
         </div>
-        
+
         <div v-else class="cross-layout">
           <div class="card-item top">
-            <div class="card-number">位置 3</div>
+            <div class="card-label">位置 3</div>
             <div class="card-display" v-if="cardsResult[2]">
               <span class="card-name">{{ cardsResult[2].nameCn }}</span>
-              <span class="card-position">{{ cardsResult[2].upright ? '正位' : '逆位' }}</span>
+              <span class="card-position" :class="{ reversed: !cardsResult[2].upright }">{{ cardsResult[2].upright ? '正位' : '逆位' }}</span>
             </div>
           </div>
-          
+
           <div class="cross-middle">
             <div class="card-item left">
-              <div class="card-number">位置 1</div>
+              <div class="card-label">位置 1</div>
               <div class="card-display" v-if="cardsResult[0]">
                 <span class="card-name">{{ cardsResult[0].nameCn }}</span>
-                <span class="card-position">{{ cardsResult[0].upright ? '正位' : '逆位' }}</span>
+                <span class="card-position" :class="{ reversed: !cardsResult[0].upright }">{{ cardsResult[0].upright ? '正位' : '逆位' }}</span>
               </div>
             </div>
-            
+
             <div class="card-item center">
-              <div class="card-number">位置 4</div>
+              <div class="card-label">位置 4</div>
               <div class="card-display" v-if="cardsResult[3]">
                 <span class="card-name">{{ cardsResult[3].nameCn }}</span>
-                <span class="card-position">{{ cardsResult[3].upright ? '正位' : '逆位' }}</span>
+                <span class="card-position" :class="{ reversed: !cardsResult[3].upright }">{{ cardsResult[3].upright ? '正位' : '逆位' }}</span>
               </div>
             </div>
-            
+
             <div class="card-item right">
-              <div class="card-number">位置 2</div>
+              <div class="card-label">位置 2</div>
               <div class="card-display" v-if="cardsResult[1]">
                 <span class="card-name">{{ cardsResult[1].nameCn }}</span>
-                <span class="card-position">{{ cardsResult[1].upright ? '正位' : '逆位' }}</span>
+                <span class="card-position" :class="{ reversed: !cardsResult[1].upright }">{{ cardsResult[1].upright ? '正位' : '逆位' }}</span>
               </div>
             </div>
           </div>
-          
+
           <div class="card-item bottom">
-            <div class="card-number">位置 5</div>
+            <div class="card-label">位置 5</div>
             <div class="card-display" v-if="cardsResult[4]">
               <span class="card-name">{{ cardsResult[4].nameCn }}</span>
-              <span class="card-position">{{ cardsResult[4].upright ? '正位' : '逆位' }}</span>
+              <span class="card-position" :class="{ reversed: !cardsResult[4].upright }">{{ cardsResult[4].upright ? '正位' : '逆位' }}</span>
             </div>
           </div>
         </div>
       </div>
-      
-      <button @click="goToChat" class="continue-btn">
+
+      <button @click="goToChat" class="action-btn">
         开始解读
       </button>
     </div>
@@ -105,7 +106,6 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
 
-// 塔罗牌数据
 const tarotCardsList = [
   { id: 'fool', name: 'Fool', nameCn: '愚者' },
   { id: 'magician', name: 'Magician', nameCn: '魔术师' },
@@ -131,7 +131,6 @@ const tarotCardsList = [
   { id: 'world', name: 'World', nameCn: '世界' }
 ]
 
-// 工具函数 - 洗牌
 function shuffleCards(array) {
   const newArray = [...array]
   for (let i = newArray.length - 1; i > 0; i--) {
@@ -141,14 +140,12 @@ function shuffleCards(array) {
   return newArray
 }
 
-// 状态
 const router = useRouter()
 const sessionStore = useSessionStore()
 const currentStep = ref('guide')
 const cardsResult = ref([])
 const selectedSpread = ref(sessionStore.selectedSpread || { id: 'three-card', name: '三张牌解析法', cardCount: 3 })
 
-// 计算属性 - 获取指引内容
 const getGuideItems = computed(() => {
   if (selectedSpread.value.id === 'three-card') {
     return [
@@ -167,26 +164,19 @@ const getGuideItems = computed(() => {
   }
 })
 
-// 处理开始抽牌
 async function handleStartDraw() {
-  console.log('开始抽牌动画')
   currentStep.value = 'shuffle'
-  
   await new Promise(resolve => setTimeout(resolve, 2500))
-  
-  console.log('洗牌完成，开始抽牌')
+
   const shuffled = shuffleCards(tarotCardsList)
   const selected = shuffled.slice(0, selectedSpread.value.cardCount)
   const final = selected.map(card => ({
     ...card,
     upright: Math.random() > 0.5
   }))
-  
-  console.log('抽牌结果:', final)
+
   cardsResult.value = final
   sessionStore.setSelectedCards(final)
-  
-  console.log('跳转到结果页面')
   currentStep.value = 'result'
 }
 
@@ -203,53 +193,132 @@ function goToChat() {
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  position: relative;
+  overflow: hidden;
 }
 
-/* 指引页面样式 */
+/* 星空背景 */
+.starfield {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: var(--gold-light);
+  border-radius: 50%;
+  animation: starTwinkle 3s ease-in-out infinite;
+}
+
+.star-1 { top: 6%; left: 14%; animation-delay: 0s; }
+.star-2 { top: 16%; left: 78%; animation-delay: 0.6s; width: 1px; height: 1px; }
+.star-3 { top: 26%; left: 42%; animation-delay: 1.2s; }
+.star-4 { top: 36%; left: 65%; animation-delay: 0.3s; width: 1px; height: 1px; }
+.star-5 { top: 46%; left: 20%; animation-delay: 0.9s; }
+.star-6 { top: 56%; left: 85%; animation-delay: 1.5s; width: 1px; height: 1px; }
+.star-7 { top: 66%; left: 32%; animation-delay: 0.4s; }
+.star-8 { top: 76%; left: 58%; animation-delay: 1s; width: 1px; height: 1px; }
+.star-9 { top: 86%; left: 12%; animation-delay: 1.6s; }
+.star-10 { top: 92%; left: 72%; animation-delay: 0.7s; width: 1px; height: 1px; }
+.star-11 { top: 10%; left: 52%; animation-delay: 1.3s; }
+.star-12 { top: 30%; left: 88%; animation-delay: 0.2s; width: 1px; height: 1px; }
+.star-13 { top: 50%; left: 8%; animation-delay: 0.8s; }
+.star-14 { top: 70%; left: 48%; animation-delay: 1.4s; width: 1px; height: 1px; }
+.star-15 { top: 90%; left: 35%; animation-delay: 1.1s; }
+.star-16 { top: 20%; left: 92%; animation-delay: 0.5s; width: 1px; height: 1px; }
+.star-17 { top: 40%; left: 55%; animation-delay: 1.7s; }
+.star-18 { top: 60%; left: 18%; animation-delay: 0.1s; width: 1px; height: 1px; }
+.star-19 { top: 80%; left: 82%; animation-delay: 0.9s; }
+.star-20 { top: 5%; left: 68%; animation-delay: 1.5s; width: 1px; height: 1px; }
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.3); }
+}
+
+/* 通用按钮 */
+.action-btn {
+  padding: 1rem 3.5rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  background: transparent;
+  border: 1px solid var(--gold-dim);
+  border-radius: 0;
+  color: var(--gold);
+  cursor: pointer;
+  transition: all 0.4s;
+  position: relative;
+  z-index: 1;
+}
+
+.action-btn:hover {
+  border-color: var(--gold);
+  background: rgba(212, 168, 83, 0.08);
+  box-shadow: 0 0 25px rgba(212, 168, 83, 0.12);
+  transform: translateY(-2px);
+}
+
+/* 指引页面 */
 .guide-container {
   text-align: center;
   width: 100%;
-  max-width: 800px;
+  max-width: 700px;
+  position: relative;
+  z-index: 1;
 }
 
 .spread-title {
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-  color: #fff;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin-bottom: 2rem;
+  color: var(--text-primary);
 }
 
 .highlight {
-  color: #ff6b6b;
+  color: var(--gold);
 }
 
 .guide-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-bottom: 2rem;
+  gap: 0.8rem;
+  margin-bottom: 2.5rem;
 }
 
 .guide-item {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 1rem;
-  background: rgba(45, 55, 72, 0.5);
+  padding: 1rem 1.2rem;
+  background: rgba(22, 25, 42, 0.8);
+  border: 1px solid rgba(212, 168, 83, 0.06);
   border-radius: 10px;
+  transition: border-color 0.3s;
+}
+
+.guide-item:hover {
+  border-color: rgba(212, 168, 83, 0.15);
 }
 
 .guide-number {
-  width: 50px;
-  height: 50px;
-  background: #6b7280;
+  width: 44px;
+  height: 44px;
+  background: rgba(212, 168, 83, 0.08);
+  border: 1px solid rgba(212, 168, 83, 0.15);
   border-radius: 50%;
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: white;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--gold);
   flex-shrink: 0;
 }
 
@@ -257,40 +326,27 @@ function goToChat() {
   display: flex;
   flex-direction: column;
   text-align: left;
-  gap: 0.25rem;
+  gap: 0.2rem;
 }
 
 .guide-title {
-  color: #fff;
-  font-size: 1.2rem;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 1.05rem;
   font-weight: 500;
 }
 
 .guide-hint {
-  color: #9ca3af;
-  font-size: 1rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-family: var(--font-body);
 }
 
-.start-draw-btn {
-  padding: 1rem 3rem;
-  font-size: 1.2rem;
-  background: linear-gradient(45deg, #667eea, #764ba2);
-  border: none;
-  border-radius: 50px;
-  color: white;
-  cursor: pointer;
-  transition: all 0.3s;
-  box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-}
-
-.start-draw-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 10px 40px rgba(102, 126, 234, 0.6);
-}
-
-/* 洗牌动画样式 */
+/* 洗牌动画 */
 .shuffle-animation {
   text-align: center;
+  position: relative;
+  z-index: 1;
 }
 
 .shuffle-container {
@@ -305,16 +361,17 @@ function goToChat() {
 
 .shuffle-card {
   position: absolute;
-  width: 70px;
-  height: 105px;
-  background: linear-gradient(145deg, #553c9a, #667eea);
+  width: 65px;
+  height: 98px;
+  background: linear-gradient(145deg, rgba(37, 43, 69, 0.9), rgba(26, 31, 53, 0.95));
+  border: 1px solid rgba(212, 168, 83, 0.2);
   border-radius: 8px;
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 1.5rem;
-  color: white;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  font-size: 1.3rem;
+  color: var(--gold);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
 .shuffle-card:nth-child(1) { animation: shuffle1 2s ease-in-out infinite; }
@@ -379,27 +436,35 @@ function goToChat() {
   50% { transform: rotate(0deg) translate(10px, 50px); }
 }
 
-.shuffle-animation h2 {
-  color: #fff;
-  font-size: 1.5rem;
+.shuffle-text {
+  font-family: var(--font-display);
+  color: var(--gold);
+  font-size: 1.3rem;
+  letter-spacing: 0.2em;
+  font-weight: 400;
 }
 
-/* 结果展示样式 */
+/* 结果展示 */
 .result-container {
   text-align: center;
+  position: relative;
+  z-index: 1;
 }
 
 .spread-name {
-  font-size: 2rem;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   margin-bottom: 2rem;
-  background: linear-gradient(45deg, #ff9a9e, #fecfef);
+  background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .spread-layout {
-  margin-bottom: 2rem;
+  margin-bottom: 2.5rem;
 }
 
 .three-card-layout {
@@ -429,51 +494,49 @@ function goToChat() {
   gap: 0.5rem;
 }
 
-.card-number {
-  color: #aaa;
-  font-size: 0.9rem;
+.card-label {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-family: var(--font-body);
+  letter-spacing: 0.1em;
 }
 
 .card-display {
-  width: 120px;
-  height: 180px;
-  background: linear-gradient(145deg, #553c9a, #667eea);
+  width: 115px;
+  height: 170px;
+  background: linear-gradient(145deg, rgba(37, 43, 69, 0.9), rgba(26, 31, 53, 0.95));
+  border: 1px solid rgba(212, 168, 83, 0.2);
   border-radius: 10px;
-  border: 2px solid #764ba2;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 0.5rem;
+  padding: 0.8rem;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.card-display:hover {
+  border-color: rgba(212, 168, 83, 0.35);
+  box-shadow: 0 0 20px rgba(212, 168, 83, 0.08);
 }
 
 .card-name {
-  color: white;
-  font-weight: bold;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-weight: 600;
   font-size: 1rem;
   text-align: center;
 }
 
 .card-position {
-  color: #ffd700;
-  font-size: 0.85rem;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
   margin-top: 0.5rem;
+  letter-spacing: 0.15em;
+  color: var(--gold);
 }
 
-.continue-btn {
-  padding: 1rem 3rem;
-  font-size: 1.2rem;
-  background: linear-gradient(45deg, #667eea, #764ba2);
-  border: none;
-  border-radius: 50px;
-  color: white;
-  cursor: pointer;
-  transition: all 0.3s;
-  box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-}
-
-.continue-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 10px 40px rgba(102, 126, 234, 0.6);
+.card-position.reversed {
+  color: var(--accent-purple);
 }
 </style>

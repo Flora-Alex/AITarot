@@ -1,12 +1,19 @@
 <template>
   <div class="spread-select">
-    <h1>✨ 选择牌阵</h1>
-    
+    <!-- 星空背景 -->
+    <div class="starfield">
+      <div v-for="i in 15" :key="i" class="star" :class="`star-${i}`"></div>
+    </div>
+
+    <h1 class="page-title">选择牌阵</h1>
+
     <div class="spread-container">
-      <button class="nav-btn left-btn" @click="prevSpread">
-        ‹
+      <button class="nav-btn" @click="prevSpread">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
       </button>
-      
+
       <div class="spread-card">
         <div class="spread-preview">
           <div v-if="currentSpread.id === 'three-card'" class="three-card-spread">
@@ -24,23 +31,26 @@
             <div class="card-slot bottom">5</div>
           </div>
         </div>
-        
+
         <div class="spread-info">
-          <h2>{{ currentSpread.name }}</h2>
-          <p class="subtitle">{{ currentSpread.subtitle }}</p>
+          <h2 class="spread-name">{{ currentSpread.name }}</h2>
+          <p class="spread-subtitle">{{ currentSpread.subtitle }}</p>
+          <div class="spread-divider"></div>
           <div class="description">
             <p v-for="(p, i) in currentSpread.description" :key="i">{{ p }}</p>
           </div>
         </div>
       </div>
-      
-      <button class="nav-btn right-btn" @click="nextSpread">
-        ›
+
+      <button class="nav-btn" @click="nextSpread">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
       </button>
     </div>
-    
+
     <button @click="startDraw" class="start-btn">
-      开始抽牌
+      <span class="btn-text">开始抽牌</span>
     </button>
   </div>
 </template>
@@ -93,7 +103,6 @@ const prevSpread = () => {
 }
 
 const startDraw = () => {
-  console.log('选择的牌阵:', currentSpread.value)
   sessionStore.setSelectedSpread(currentSpread.value)
   router.push('/draw-result')
 }
@@ -106,33 +115,77 @@ const startDraw = () => {
   flex-direction: column;
   align-items: center;
   padding: 2rem;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  position: relative;
+  overflow: hidden;
 }
 
-.spread-select h1 {
-  font-size: 2.5rem;
+/* 星空背景 */
+.starfield {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: var(--gold-light);
+  border-radius: 50%;
+  animation: starTwinkle 3s ease-in-out infinite;
+}
+
+.star-1 { top: 8%; left: 12%; animation-delay: 0s; }
+.star-2 { top: 18%; left: 82%; animation-delay: 0.7s; width: 1px; height: 1px; }
+.star-3 { top: 28%; left: 45%; animation-delay: 1.4s; }
+.star-4 { top: 38%; left: 68%; animation-delay: 0.3s; width: 1px; height: 1px; }
+.star-5 { top: 48%; left: 22%; animation-delay: 1s; }
+.star-6 { top: 58%; left: 88%; animation-delay: 1.7s; width: 1px; height: 1px; }
+.star-7 { top: 68%; left: 35%; animation-delay: 0.5s; }
+.star-8 { top: 78%; left: 72%; animation-delay: 1.2s; width: 1px; height: 1px; }
+.star-9 { top: 88%; left: 15%; animation-delay: 1.9s; }
+.star-10 { top: 15%; left: 55%; animation-delay: 0.8s; width: 1px; height: 1px; }
+.star-11 { top: 35%; left: 92%; animation-delay: 1.5s; }
+.star-12 { top: 55%; left: 8%; animation-delay: 0.2s; width: 1px; height: 1px; }
+.star-13 { top: 75%; left: 50%; animation-delay: 0.9s; }
+.star-14 { top: 92%; left: 78%; animation-delay: 1.6s; width: 1px; height: 1px; }
+.star-15 { top: 5%; left: 40%; animation-delay: 1.1s; }
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.3); }
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
   margin-bottom: 2rem;
-  background: linear-gradient(45deg, #ff9a9e, #fecfef);
+  background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  position: relative;
+  z-index: 1;
 }
 
 .spread-container {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1.5rem;
   margin-bottom: 2rem;
+  position: relative;
+  z-index: 1;
 }
 
 .nav-btn {
-  width: 50px;
-  height: 100px;
-  background: linear-gradient(45deg, #667eea, #764ba2);
-  border: none;
-  border-radius: 10px;
-  color: white;
-  font-size: 2rem;
+  width: 48px;
+  height: 48px;
+  background: transparent;
+  border: 1px solid var(--midnight-border);
+  border-radius: 50%;
+  color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.3s;
   display: flex;
@@ -141,24 +194,26 @@ const startDraw = () => {
 }
 
 .nav-btn:hover {
-  transform: scale(1.1);
-  box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+  border-color: var(--gold-dim);
+  color: var(--gold);
+  background: rgba(212, 168, 83, 0.06);
 }
 
 .spread-card {
-  background: rgba(45, 55, 72, 0.8);
-  border-radius: 20px;
+  background: rgba(22, 25, 42, 0.9);
+  border: 1px solid rgba(212, 168, 83, 0.1);
+  border-radius: 16px;
   padding: 2rem;
   width: 600px;
-  min-height: 500px;
+  min-height: 480px;
 }
 
 .spread-preview {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 250px;
-  margin-bottom: 2rem;
+  min-height: 220px;
+  margin-bottom: 1.5rem;
 }
 
 .three-card-spread {
@@ -180,59 +235,84 @@ const startDraw = () => {
 }
 
 .card-slot {
-  width: 80px;
-  height: 120px;
-  background: linear-gradient(145deg, #553c9a, #667eea);
+  width: 75px;
+  height: 110px;
+  background: linear-gradient(145deg, rgba(37, 43, 69, 0.8), rgba(26, 31, 53, 0.9));
+  border: 1px solid rgba(212, 168, 83, 0.15);
   border-radius: 8px;
   display: flex;
   justify-content: center;
   align-items: center;
-  color: white;
-  font-weight: bold;
-  font-size: 1.2rem;
-  border: 2px solid #764ba2;
+  color: var(--gold-dim);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.1rem;
+  transition: border-color 0.3s;
 }
 
 .spread-info {
   text-align: center;
 }
 
-.spread-info h2 {
-  font-size: 2rem;
-  margin-bottom: 0.5rem;
-  color: #fff;
+.spread-name {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.4rem;
+  color: var(--text-primary);
 }
 
-.spread-info .subtitle {
-  color: #aaa;
-  margin-bottom: 1.5rem;
+.spread-subtitle {
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
   font-style: italic;
+  margin-bottom: 1rem;
+}
+
+.spread-divider {
+  width: 60px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  margin: 0 auto 1rem;
 }
 
 .description {
-  color: #ccc;
+  color: var(--text-secondary);
   line-height: 1.8;
 }
 
 .description p {
-  margin-bottom: 0.5rem;
-  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+  font-family: var(--font-body);
 }
 
 .start-btn {
-  padding: 1rem 3rem;
-  font-size: 1.2rem;
-  background: linear-gradient(45deg, #667eea, #764ba2);
-  border: none;
-  border-radius: 50px;
-  color: white;
+  padding: 1rem 3.5rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  background: transparent;
+  border: 1px solid var(--gold-dim);
+  border-radius: 0;
+  color: var(--gold);
   cursor: pointer;
-  transition: all 0.3s;
-  box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+  transition: all 0.4s;
+  position: relative;
+  z-index: 1;
 }
 
 .start-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 10px 40px rgba(102, 126, 234, 0.6);
+  border-color: var(--gold);
+  background: rgba(212, 168, 83, 0.08);
+  box-shadow: 0 0 25px rgba(212, 168, 83, 0.12);
+  transform: translateY(-2px);
+}
+
+.btn-text {
+  position: relative;
+  z-index: 1;
 }
 </style>

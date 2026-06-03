@@ -1,5 +1,10 @@
 <template>
   <div class="question-container">
+    <!-- 星空背景 -->
+    <div class="starfield">
+      <div v-for="i in 20" :key="i" class="star" :class="`star-${i}`"></div>
+    </div>
+
     <div class="question-card">
       <h1 class="title">塔罗占卜</h1>
       <p class="subtitle">输入您的问题，让塔罗师为您解读命运</p>
@@ -14,16 +19,16 @@
         <div class="input-footer">
           <span class="char-count">{{ userQuestion.length }}/200</span>
           <button @click="handleContinue" class="continue-btn" :disabled="userQuestion.length < 5">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="white">
-              <path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
             </svg>
           </button>
         </div>
       </div>
 
       <div class="inspiration-section">
-        <h3 class="inspiration-title">💡 问题灵感</h3>
-        
+        <h3 class="inspiration-title">✦ 问题灵感</h3>
+
         <div class="category-tags">
           <div
             v-for="category in categories"
@@ -56,7 +61,7 @@
             class="question-item"
             @click="selectQuestion(question)"
           >
-            <span class="question-icon">✦</span>
+            <span class="question-icon">✧</span>
             <span class="question-text">{{ question }}</span>
           </div>
         </div>
@@ -218,40 +223,88 @@ function handleContinue() {
   padding: 40px 20px;
   display: flex;
   justify-content: center;
-  background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><radialGradient id="g1" cx="30%" cy="20%"><stop offset="0%" stop-color="%239b59b6" stop-opacity="0.3"/><stop offset="100%" stop-color="%231a1a2e" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="70%" cy="80%"><stop offset="0%" stop-color="%23667eea" stop-opacity="0.3"/><stop offset="100%" stop-color="%231a1a2e" stop-opacity="0"/></radialGradient></defs><rect fill="%231a1a2e" width="1200" height="800"/><circle cx="100" cy="200" r="1.5" fill="white" opacity="0.8"/><circle cx="300" cy="100" r="1" fill="white" opacity="0.6"/><circle cx="500" cy="300" r="1.2" fill="white" opacity="0.7"/><circle cx="800" cy="150" r="1" fill="white" opacity="0.5"/><circle cx="1000" cy="400" r="1.3" fill="white" opacity="0.75"/><circle cx="150" cy="500" r="1.1" fill="white" opacity="0.65"/><circle cx="600" cy="600" r="0.9" fill="white" opacity="0.55"/><circle cx="900" cy="550" r="1.4" fill="white" opacity="0.8"/><circle cx="450" cy="700" r="1" fill="white" opacity="0.6"/><circle cx="1100" cy="250" r="1.2" fill="white" opacity="0.7"/><ellipse fill="url(%23g1)" cx="300" cy="200" rx="300" ry="200"/><ellipse fill="url(%23g2)" cx="900" cy="600" rx="300" ry="200"/></svg>');
-  background-size: cover;
-  background-position: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 星空背景 */
+.starfield {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: var(--gold-light);
+  border-radius: 50%;
+  animation: starTwinkle 3s ease-in-out infinite;
+}
+
+.star-1 { top: 5%; left: 10%; animation-delay: 0s; }
+.star-2 { top: 12%; left: 85%; animation-delay: 0.5s; width: 1px; height: 1px; }
+.star-3 { top: 20%; left: 45%; animation-delay: 1s; }
+.star-4 { top: 30%; left: 70%; animation-delay: 1.5s; width: 1px; height: 1px; }
+.star-5 { top: 40%; left: 25%; animation-delay: 2s; }
+.star-6 { top: 50%; left: 90%; animation-delay: 0.3s; width: 1px; height: 1px; }
+.star-7 { top: 60%; left: 15%; animation-delay: 0.8s; }
+.star-8 { top: 70%; left: 55%; animation-delay: 1.3s; width: 1px; height: 1px; }
+.star-9 { top: 80%; left: 80%; animation-delay: 1.8s; }
+.star-10 { top: 90%; left: 35%; animation-delay: 2.3s; width: 1px; height: 1px; }
+.star-11 { top: 15%; left: 60%; animation-delay: 0.6s; }
+.star-12 { top: 35%; left: 5%; animation-delay: 1.1s; width: 1px; height: 1px; }
+.star-13 { top: 55%; left: 75%; animation-delay: 1.6s; }
+.star-14 { top: 75%; left: 40%; animation-delay: 2.1s; width: 1px; height: 1px; }
+.star-15 { top: 25%; left: 95%; animation-delay: 0.4s; }
+.star-16 { top: 45%; left: 50%; animation-delay: 0.9s; width: 1px; height: 1px; }
+.star-17 { top: 65%; left: 30%; animation-delay: 1.4s; }
+.star-18 { top: 85%; left: 65%; animation-delay: 1.9s; width: 1px; height: 1px; }
+.star-19 { top: 8%; left: 40%; animation-delay: 0.7s; }
+.star-20 { top: 95%; left: 20%; animation-delay: 1.2s; width: 1px; height: 1px; }
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.3); }
 }
 
 .question-card {
   width: 100%;
   max-width: 1000px;
+  position: relative;
+  z-index: 1;
 }
 
 .title {
-  font-size: 3rem;
-  font-weight: bold;
+  font-family: var(--font-display);
+  font-size: 2.8rem;
+  font-weight: 700;
   text-align: center;
   margin-bottom: 0.5rem;
-  background: linear-gradient(45deg, #ff6b9d, #c44dff);
+  letter-spacing: 0.1em;
+  background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dim) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  filter: drop-shadow(0 0 20px rgba(212, 168, 83, 0.1));
 }
 
 .subtitle {
-  font-size: 1.3rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
   text-align: center;
-  color: #c44dff;
-  margin-bottom: 3rem;
+  color: var(--text-muted);
+  letter-spacing: 0.15em;
+  margin-bottom: 2.5rem;
 }
 
 .input-section {
-  background: rgba(15, 15, 25, 0.95);
-  border: 1px solid rgba(156, 81, 182, 0.3);
-  border-radius: 16px;
+  background: rgba(22, 25, 42, 0.9);
+  border: 1px solid rgba(212, 168, 83, 0.12);
+  border-radius: 12px;
   padding: 1.5rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .question-textarea {
@@ -259,14 +312,17 @@ function handleContinue() {
   min-height: 120px;
   background: transparent;
   border: none;
-  color: white;
+  color: var(--text-primary);
+  font-family: var(--font-body);
   font-size: 1rem;
+  line-height: 1.7;
   resize: none;
   outline: none;
 }
 
 .question-textarea::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--text-muted);
+  font-style: italic;
 }
 
 .input-footer {
@@ -277,17 +333,19 @@ function handleContinue() {
 }
 
 .char-count {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.9rem;
-  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-family: var(--font-sans);
+  letter-spacing: 0.05em;
 }
 
 .continue-btn {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
+  background: transparent;
+  border: 1px solid var(--gold-dim);
+  color: var(--gold);
   cursor: pointer;
   transition: all 0.3s;
   display: flex;
@@ -296,118 +354,131 @@ function handleContinue() {
 }
 
 .continue-btn:hover:not(:disabled) {
-  background: #9c51b6;
-  transform: translateY(-2px);
+  background: rgba(212, 168, 83, 0.1);
+  border-color: var(--gold);
+  box-shadow: 0 0 15px rgba(212, 168, 83, 0.15);
 }
 
 .continue-btn:disabled {
+  opacity: 0.3;
   cursor: not-allowed;
 }
 
 .inspiration-section {
-  background: rgba(15, 15, 25, 0.95);
-  border: 1px solid rgba(156, 81, 182, 0.3);
-  border-radius: 16px;
-  padding: 2rem;
+  background: rgba(22, 25, 42, 0.9);
+  border: 1px solid rgba(212, 168, 83, 0.08);
+  border-radius: 12px;
+  padding: 1.8rem;
 }
 
 .inspiration-title {
-  font-size: 1.2rem;
-  color: white;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--gold);
+  letter-spacing: 0.15em;
   margin-bottom: 1.5rem;
 }
 
 .category-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
+  gap: 0.6rem;
+  margin-bottom: 1.2rem;
 }
 
 .category-tag {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.5rem 1rem;
-  border-radius: 999px;
-  background: rgba(74, 20, 140, 0.3);
-  color: rgba(255, 255, 255, 0.7);
+  padding: 0.45rem 1rem;
+  border-radius: 20px;
+  background: rgba(37, 43, 69, 0.6);
+  color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.3s;
   border: 1px solid transparent;
+  font-size: 0.85rem;
 }
 
 .category-tag:hover {
-  background: rgba(74, 20, 140, 0.5);
+  background: rgba(37, 43, 69, 0.9);
+  border-color: rgba(212, 168, 83, 0.15);
 }
 
 .category-tag.active {
-  background: #4a148c;
-  border-color: #9c51b6;
-  color: white;
+  background: rgba(212, 168, 83, 0.1);
+  border-color: rgba(212, 168, 83, 0.3);
+  color: var(--gold);
 }
 
 .tag-icon {
-  font-size: 1rem;
+  font-size: 0.9rem;
 }
 
 .tag-name {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  font-family: var(--font-body);
 }
 
 .sub-tags {
   display: flex;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
+  gap: 0.5rem;
+  margin-bottom: 1.2rem;
 }
 
 .sub-tag {
-  padding: 0.35rem 0.8rem;
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.8rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-family: var(--font-body);
   cursor: pointer;
   transition: all 0.3s;
 }
 
 .sub-tag:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
 }
 
 .sub-tag.active {
-  background: rgba(74, 20, 140, 0.4);
-  color: #ff6b9d;
+  background: rgba(212, 168, 83, 0.1);
+  color: var(--gold);
   font-weight: 600;
 }
 
 .question-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .question-item {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s;
+  border: 1px solid transparent;
 }
 
 .question-item:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(212, 168, 83, 0.04);
+  border-color: rgba(212, 168, 83, 0.08);
 }
 
 .question-icon {
-  color: #9c51b6;
-  font-size: 1rem;
+  color: var(--gold-dim);
+  font-size: 0.9rem;
 }
 
 .question-text {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.95rem;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-family: var(--font-body);
+  line-height: 1.6;
 }
 </style>

@@ -14,14 +14,75 @@
   box-sizing: border-box;
 }
 
+:root {
+  /* 午夜色系 */
+  --midnight-deep: #080b16;
+  --midnight: #0d1020;
+  --midnight-light: #151929;
+  --midnight-surface: #1a1f35;
+  --midnight-border: #252b45;
+
+  /* 金色系 */
+  --gold: #d4a853;
+  --gold-light: #e8c97a;
+  --gold-dim: #a07d3a;
+  --gold-glow: rgba(212, 168, 83, 0.15);
+
+  /* 羊皮纸色系 */
+  --parchment: #f5e6c8;
+  --parchment-dark: #c9b896;
+
+  /* 强调色 */
+  --accent-purple: #8b5cf6;
+  --accent-rose: #e879a8;
+  --accent-blue: #60a5fa;
+  --accent-emerald: #34d399;
+
+  /* 文字 */
+  --text-primary: #e8dfd0;
+  --text-secondary: rgba(232, 223, 208, 0.6);
+  --text-muted: rgba(232, 223, 208, 0.35);
+
+  /* 字体 */
+  --font-display: 'Cinzel', 'Noto Serif SC', serif;
+  --font-body: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
 body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  font-family: var(--font-body);
+  background: var(--midnight-deep);
   min-height: 100vh;
-  color: #fff;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #app {
   min-height: 100vh;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--midnight-border);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gold-dim);
+}
+
+/* 选中文本颜色 */
+::selection {
+  background: rgba(212, 168, 83, 0.3);
+  color: var(--parchment);
 }
 </style>
