@@ -19,7 +19,7 @@ tarot:
       pass-env: ${TAROT_CLI_PASS_ENV:}       # 额外传给命令行的环境变量名，逗号分隔
       claude:
         command: ${TAROT_CLAUDE_COMMAND:claude}
-        model: ${TAROT_CLAUDE_MODEL:haiku}
+        model: ${TAROT_CLAUDE_MODEL:sonnet}
       codex:
         command: ${TAROT_CODEX_COMMAND:codex}
         model: ${TAROT_CODEX_MODEL:gpt-6-luna}

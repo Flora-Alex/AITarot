@@ -92,7 +92,7 @@ TAROT_AI_PROVIDER=claude mvn spring-boot:run
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `TAROT_CLAUDE_COMMAND`、`TAROT_CODEX_COMMAND` | `claude`、`codex` | 命令的名字或路径 |
-| `TAROT_CLAUDE_MODEL`、`TAROT_CODEX_MODEL` | `haiku`、`gpt-6-luna` | 型号 |
+| `TAROT_CLAUDE_MODEL`、`TAROT_CODEX_MODEL` | `sonnet`、`gpt-6-luna` | 型号 |
 | `TAROT_CLI_TIMEOUT` | `180s` | 一次最多等多久，包括排队 |
 | `TAROT_CLI_PASS_ENV` | 空 | 额外传给命令行的环境变量名，逗号分隔 |
 
