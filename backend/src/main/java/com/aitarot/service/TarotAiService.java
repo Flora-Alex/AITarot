@@ -4,15 +4,18 @@ import com.aitarot.config.TarotAiProperties;
 import com.aitarot.model.ChatMessage;
 import com.aitarot.model.SpreadPositionMeanings;
 import com.aitarot.model.TarotCard;
+import com.aitarot.model.dto.ChatRequest;
 import com.aitarot.model.dto.TarotReadingRequest;
 import com.aitarot.prompt.PromptTemplates;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TarotAiService {
@@ -21,19 +24,14 @@ public class TarotAiService {
     private final LocalCliService localCliService;
     private final TarotAiProperties properties;
 
-    public Flux<String> chat(String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards,
-                             List<ChatMessage> history, String userMessage) {
-        return aiCall(PromptTemplates.FOLLOW_UP
-                .replace("{question}", question)
-                .replace("{spreadName}", getSpreadName(spread))
-                .replace("{spreadGuide}", PromptTemplates.getSpreadGuide(getSpreadId(spread)))
-                .replace("{cardsInfo}", buildCardsInfo(spread, cards))
-                .replace("{history}", buildHistory(history))
-                .replace("{userMessage}", userMessage));
+    public Flux<String> chat(ChatRequest request) {
+        return aiCall(fillReading(PromptTemplates.FOLLOW_UP, request)
+                .replace("{history}", buildHistory(request.getHistory()))
+                .replace("{userMessage}", request.getMessage()));
     }
 
-    public Flux<String> doTarotReading(String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
-        return aiCall(buildPrompt(question, spread, cards));
+    public Flux<String> doTarotReading(TarotReadingRequest request) {
+        return aiCall(fillReading(PromptTemplates.TAROT_READING, request));
     }
 
     private Flux<String> aiCall(String prompt) {
@@ -50,6 +48,7 @@ public class TarotAiService {
     }
 
     private Flux<String> ask(String prompt) {
+        log.info("调用 AI：{}", properties.provider());
         if (properties.provider() != TarotAiProperties.Provider.DEEPSEEK) {
             return localCliService.ask(PromptTemplates.SYSTEM_ROLE, prompt);
         }
@@ -60,36 +59,37 @@ public class TarotAiService {
                 .content();
     }
 
-    private String buildPrompt(String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
-        return PromptTemplates.TAROT_READING
-                .replace("{question}", question)
-                .replace("{spreadName}", getSpreadName(spread))
-                .replace("{spreadGuide}", PromptTemplates.getSpreadGuide(getSpreadId(spread)))
-                .replace("{cardsInfo}", buildCardsInfo(spread, cards));
+    private String fillReading(String template, TarotReadingRequest request) {
+        String spreadId = request.getSpread().getId();
+        return template
+                .replace("{question}", buildQuestion(request))
+                .replace("{spreadName}", SpreadPositionMeanings.getSpreadName(spreadId))
+                .replace("{spreadGuide}", PromptTemplates.getSpreadGuide(spreadId))
+                .replace("{cardsInfo}", buildCardsInfo(spreadId, request.getCards()));
     }
 
-    private String getSpreadName(TarotReadingRequest.SpreadInfo spread) {
-        return spread != null ? spread.getName() : "未知牌阵";
+    private String buildQuestion(TarotReadingRequest request) {
+        if (!SpreadPositionMeanings.TWO_CHOICE.equals(request.getSpread().getId())) {
+            return request.getQuestion();
+        }
+        return request.getQuestion() + "\n选择 A：" + request.getOptionA() + "\n选择 B：" + request.getOptionB();
     }
 
-    private String getSpreadId(TarotReadingRequest.SpreadInfo spread) {
-        return spread != null && spread.getId() != null ? spread.getId() : "unknown";
-    }
-
-    private String buildCardsInfo(TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
+    private String buildCardsInfo(String spreadId, List<TarotCard> cards) {
         StringBuilder info = new StringBuilder();
-        String spreadId = getSpreadId(spread);
-
         for (int i = 0; i < cards.size(); i++) {
             TarotCard card = cards.get(i);
             info.append(SpreadPositionMeanings.getPositionMeaning(spreadId, i)).append("：")
                .append(card.getNameCn())
-               .append(card.isUpright() ? "（正位）" : "（逆位）").append("\n");
+               .append(card.getUpright() ? "（正位）" : "（逆位）").append("\n");
         }
         return info.toString();
     }
 
     private String buildHistory(List<ChatMessage> history) {
+        if (history == null) {
+            return "";
+        }
         StringBuilder info = new StringBuilder();
         for (ChatMessage msg : history) {
             info.append("user".equals(msg.getRole()) ? "用户：" : "Flora：")
