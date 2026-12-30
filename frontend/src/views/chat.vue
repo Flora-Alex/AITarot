@@ -7,10 +7,11 @@
 
     <!-- 顶部标题栏 -->
     <header class="chat-header">
-      <button class="back-btn" @click="$router.push('/')">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+      <button type="button" class="restart-btn" @click="restart">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M19 12H5M12 19l-7-7 7-7"/>
         </svg>
+        重新占卜
       </button>
       <div class="header-content">
         <div class="header-ornament"></div>
@@ -18,293 +19,466 @@
         <p class="header-subtitle">塔罗心灵导师</p>
         <div class="header-ornament"></div>
       </div>
-      <div class="header-spacer"></div>
     </header>
 
-    <!-- 消息区域 -->
-    <div class="chat-messages" ref="messagesContainer">
-      <div
-        v-for="(msg, idx) in sessionStore.messages"
-        :key="idx"
-        class="message"
-        :class="[msg.role, msg.sectionType ? `section-${msg.sectionType}` : '', msg._typing ? 'typing' : '']"
-      >
-        <!-- AI 消息头像 -->
-        <div v-if="msg.role === 'assistant'" class="message-avatar">
-          <div class="avatar-glow"></div>
-          <span class="avatar-icon">✦</span>
-        </div>
-
-        <div class="message-body">
-          <!-- 段落标题 -->
-          <div v-if="msg.sectionTitle" class="section-header">
-            <span class="section-icon">{{ msg.sectionIcon }}</span>
-            <span class="section-title">{{ msg.sectionTitle }}</span>
+    <!-- 消息区域。出字时点一下就直接看全文 -->
+    <div ref="scroller" class="chat-messages" tabindex="0" aria-label="解读和追问" @scroll="onScroll" @click="stopReveal">
+      <!-- 这次占卜的问题和牌：一直贴在顶上，往下滚时只留一行。它浮在消息上面，收起展开时正文不会跳 -->
+      <div class="context-dock">
+        <section
+          ref="contextEl"
+          class="context"
+          :class="{ slim: scrolled && !expanded, large: !hasReading }"
+          aria-label="这次占卜的问题和牌"
+        >
+          <button type="button" class="context-question" :aria-expanded="expanded" @click="toggleContext">
+            <span class="context-label">所问</span>
+            <span class="context-text" :class="{ full: expanded }">{{ sessionStore.question }}</span>
+            <span class="context-brief" aria-hidden="true">{{ cardsBrief }}</span>
+            <svg class="context-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="context-detail">
+            <p v-for="(text, name) in options" :key="name" class="context-option">{{ name === 'optionA' ? 'A' : 'B' }}：{{ text }}</p>
+            <p class="context-spread">{{ spreadTitle }}</p>
+            <ul class="context-cards" :style="{ '--count': cards.length, '--ratio': cardPackStore.current.ratio }">
+              <li v-for="card in cards" :key="card.id" class="context-card">
+                <img
+                  v-if="card.face"
+                  class="context-face"
+                  :class="{ reversed: !card.upright }"
+                  :src="card.face"
+                  alt=""
+                  @error="failedFaces.add(card.face)"
+                />
+                <span class="context-card-text">
+                  <span class="context-position">{{ card.position }}</span>
+                  <span class="context-name">{{ card.nameCn }} <span class="context-way" :class="{ reversed: !card.upright }">{{ card.upright ? '正位' : '逆位' }}</span></span>
+                </span>
+              </li>
+            </ul>
           </div>
-          <!-- 消息内容 -->
-          <div class="message-content">{{ msg.content }}</div>
-        </div>
+        </section>
       </div>
 
-      <!-- 加载动画 -->
-      <div v-if="isLoading" class="message assistant loading-message">
-        <div class="message-avatar">
-          <div class="avatar-glow active"></div>
-          <span class="avatar-icon">✦</span>
-        </div>
-        <div class="message-body">
-          <div class="oracle-typing">
-            <div class="oracle-orb"></div>
-            <span class="oracle-text">Flora 正在解读命运的线索</span>
+      <div class="message-list" :style="{ paddingTop: `${contextHeight}px` }">
+        <div ref="logEl" role="log" aria-label="对话" :aria-busy="Boolean(reveal)">
+          <div
+            v-for="(item, idx) in shownMessages"
+            :key="idx"
+            class="message"
+            :class="[item.msg.role, item.msg.sectionType ? `section-${item.msg.sectionType}` : '', { typing: item.rest }]"
+          >
+            <div class="message-body">
+              <div v-if="item.msg.role === 'assistant'" class="section-header">
+                <svg class="section-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path :d="icons[item.msg.sectionType] ?? icons.flora"/>
+                </svg>
+                <h2 class="section-title">{{ item.msg.sectionTitle ?? 'Flora' }}</h2>
+              </div>
+              <!-- 还没显示到的字先透明地占着位置，气泡不会边出字边变高 -->
+              <div class="message-content">{{ item.text }}<span v-if="item.rest" class="message-rest">{{ item.rest }}</span></div>
+            </div>
           </div>
+        </div>
+
+        <!-- 等回复 -->
+        <div class="waiting" :class="{ active: isLoading }">
+          <div class="oracle-orb"></div>
+          <div>
+            <p role="status">{{ waitingText }}</p>
+            <p v-if="waited > 10" class="waiting-time">已经等了 {{ waited }} 秒</p>
+          </div>
+        </div>
+
+        <!-- 没成功 -->
+        <div v-if="failure" class="failure" role="alert">
+          <p class="failure-title">{{ hasReading ? '这句追问还没有回答' : '这次没有解读出来' }}</p>
+          <p class="failure-text">{{ failure }}</p>
+          <p class="failure-hint">{{ hasReading ? '可以再试一次，也可以在下面换个问法。' : '抽到的牌都还在，不用重新抽。' }}</p>
+          <button type="button" class="retry-btn" @click="request(); scroller.focus()">再试一次</button>
+        </div>
+
+        <!-- 首次解读出来以后，还没追问过时给几句现成的 -->
+        <div v-if="showSuggestions" class="suggestions">
+          <p class="suggestions-title">可以这样追问</p>
+          <button v-for="text in suggestions" :key="text" type="button" class="suggestion" @click="fillSuggestion(text)">{{ text }}</button>
         </div>
       </div>
     </div>
 
     <!-- 输入区域 -->
     <div class="chat-input">
+      <button v-if="reveal" type="button" class="skip-btn" @click="stopReveal(); scroller.focus()">直接看全文</button>
       <div class="input-wrapper">
-        <input
+        <textarea
+          ref="inputEl"
           v-model="inputMessage"
-          @keyup.enter="sendMessage"
-          placeholder="向 Flora 提出你的困惑..."
-          :disabled="isLoading"
-        />
+          rows="1"
+          enterkeyhint="send"
+          aria-label="追问 Flora"
+          :placeholder="hasReading ? '继续追问 Flora…' : '解读出来后可以追问'"
+          @keydown.enter="onEnter"
+        ></textarea>
         <button
+          type="button"
           class="send-btn"
+          aria-label="发送"
           @click="sendMessage"
-          :disabled="!inputMessage.trim() || isLoading"
+          :disabled="!canSend"
         >
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
             <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
           </svg>
         </button>
       </div>
     </div>
+
+    <dialog ref="restartDialog" class="restart-dialog" aria-labelledby="restart-title">
+      <h2 id="restart-title" class="restart-title">要重新占卜吗？</h2>
+      <p class="restart-text">重新开始以后，这次的牌、解读和追问都不会保留。</p>
+      <div class="restart-actions">
+        <button type="button" class="dialog-btn primary" autofocus @click="restartDialog.close()">继续看解读</button>
+        <button type="button" class="dialog-btn" @click="router.push('/')">重新占卜</button>
+      </div>
+    </dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
+import { useCardPackStore } from '../store/cardPack'
+import { spreadLayouts } from '../data/spreadLayouts'
 import { chat, submitTarotReading } from '../api'
 
+const router = useRouter()
 const sessionStore = useSessionStore()
-const inputMessage = ref('')
-const isLoading = ref(false)
-const messagesContainer = ref(null)
-const typewriterTimeout = ref(null)
+const cardPackStore = useCardPackStore()
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// 逐字打字机效果：将文字逐字填入已存在的消息中
-const typewriter = (msgObj, text, speed = 25) => {
-  return new Promise((resolve) => {
-    let i = 0
-    const len = text.length
-    const step = () => {
-      if (i < len) {
-        // 每次追加一小段字符（2~4个），兼顾流畅和性能
-        const chunkSize = Math.min(3, len - i)
-        msgObj.content = text.slice(0, i + chunkSize)
-        i += chunkSize
-        scrollToBottom()
-        typewriterTimeout.value = setTimeout(step, speed)
-      } else {
-        msgObj._typing = false
-        resolve()
-      }
-    }
-    msgObj._typing = true
-    step()
-  })
+const hasReading = computed(() => sessionStore.messages.length > 0)
+
+/* ===== 顶上的问题和牌 ===== */
+
+const { alias, positions } = spreadLayouts[sessionStore.selectedSpread.id]
+const spreadTitle = alias ? `${sessionStore.selectedSpread.name} · ${alias}` : sessionStore.selectedSpread.name
+const failedFaces = reactive(new Set()) // 加载失败的牌面图
+
+const cards = computed(() => sessionStore.selectedCards.map((card, i) => {
+  const face = cardPackStore.current.faces[card.id]
+  return { ...card, position: positions[i].name, face: failedFaces.has(face) ? undefined : face }
+}))
+const cardsBrief = computed(() => cards.value.map(card => card.nameCn + (card.upright ? '正' : '逆')).join(' · '))
+
+// 二选一的两个选择；别的牌阵没有，是空的
+const options = computed(() => {
+  const { optionA, optionB } = sessionStore
+  return optionA && optionB ? { optionA, optionB } : {}
+})
+
+const scroller = ref(null)
+const contextEl = ref(null)
+const contextHeight = ref(0)
+const scrolled = ref(false)
+const expanded = ref(!hasReading.value) // 等首次解读时，问题直接显示全文
+let expandedAt = 0
+
+const toggleContext = () => {
+  expanded.value = !expanded.value
+  expandedAt = scroller.value.scrollTop
 }
 
-// 解析 AI 回复，分割成多个段落
-const parseResponseToSections = (text) => {
-  if (!text) return []
-
-  // 清理 markdown 符号和 emoji
-  text = text.replace(/\*/g, '')
-  text = text.replace(/^#{1,6}\s*/gm, '')
-  text = text.replace(/^[-—]{3,}\s*$/gm, '')
-  text = text.replace(/^\*{3,}\s*$/gm, '')
-  text = text.replace(/\n{3,}/g, '\n\n')
-  text = text.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}\u{200D}\u{20E3}]/gu, '')
-
-  const sections = []
-  const parts = text.split(/(?=【[^】]+】)/)
-
-  parts.forEach(part => {
-    const match = part.match(/^【([^】]+)】(.*)/s)
-    if (match) {
-      const title = match[1]
-      const content = match[2].trim()
-      let icon = '💬'
-      let type = 'default'
-
-      if (title.includes('开场白')) { icon = '🌙'; type = 'opening' }
-      else if (title.includes('牌面解读')) { icon = '✨'; type = 'reading' }
-      else if (title.includes('整体分析')) { icon = '🌟'; type = 'analysis' }
-      else if (title.includes('指引') || title.includes('建议')) { icon = '💫'; type = 'guidance' }
-      else if (title.includes('结束语')) { icon = '🙏'; type = 'closing' }
-
-      if (content) {
-        sections.push({ title, content, icon, type })
-      }
-    } else if (part.trim()) {
-      sections.push({ title: null, content: part.trim(), icon: null, type: 'default' })
-    }
-  })
-
-  return sections
+const onScroll = () => {
+  const top = scroller.value.scrollTop
+  if (!scrolled.value && top > 40) {
+    scrolled.value = true
+    expanded.value = false
+  } else if (top < 8) {
+    scrolled.value = false
+  } else if (scrolled.value && Math.abs(top - expandedAt) > 24) {
+    expanded.value = false
+  }
 }
 
-const scrollToBottom = () => {
-  nextTick(() => {
-    if (messagesContainer.value) {
-      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
-    }
-  })
+// 正文上面留出它没收起时的高度；收起以后不跟着变
+const contextObserver = new ResizeObserver(() => {
+  if (!scrolled.value) contextHeight.value = contextEl.value.offsetHeight
+})
+
+/* ===== 解读和追问 ===== */
+
+const sectionTypes = {
+  开场白: 'opening',
+  牌面解读: 'reading',
+  整体分析: 'analysis',
+  指引与建议: 'guidance',
+  结束语: 'closing'
 }
+const sectionTitles = new RegExp(`【(${Object.keys(sectionTypes).join('|')})】`)
 
-watch(() => sessionStore.messages, scrollToBottom, { deep: true })
+// 清理 markdown 符号和 emoji
+const cleanText = (text) => text
+  .replace(/\*/g, '')
+  .replace(/^#{1,6}\s*/gm, '')
+  .replace(/^[-—]{3,}\s*$/gm, '')
+  .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}\u{200D}\u{20E3}]/gu, '')
+  .replace(/\n{3,}/g, '\n\n')
+  .trim()
 
-const sendMessage = async () => {
-  if (!inputMessage.value.trim() || isLoading.value) return
-
-  // 记住这次占卜的对话：等回复时如果重新抽了牌，对话会换成新的，迟到的回复不能混进去
-  const messages = sessionStore.messages
-  // 之前的聊天记录（不含这次的新消息），段落标题拼回正文
-  const history = messages.map(msg => ({
-    role: msg.role,
-    content: msg.sectionTitle ? `【${msg.sectionTitle}】${msg.content}` : msg.content
-  }))
-  const userMsg = { role: 'user', content: inputMessage.value }
-  messages.push(userMsg)
-  const message = inputMessage.value
-  inputMessage.value = ''
-  isLoading.value = true
-
-  try {
-    const response = await chat({
-      question: sessionStore.question,
-      spread: sessionStore.selectedSpread,
-      cards: sessionStore.selectedCards,
-      history,
-      message
+// 首次解读按约定的五个标题分段，别的方括号都是普通文字
+const parseReading = (text) => {
+  const [opening, ...parts] = text.split(sectionTitles)
+  const messages = [{ role: 'assistant', content: opening.trim() }]
+  for (let i = 0; i < parts.length; i += 2) {
+    messages.push({
+      role: 'assistant',
+      content: parts[i + 1].trim(),
+      sectionTitle: parts[i],
+      sectionType: sectionTypes[parts[i]]
     })
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let fullContent = ''
+  }
+  return messages
+}
 
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      const chunk = decoder.decode(value)
-      if (chunk) fullContent += chunk
-    }
+const isLoading = ref(false)
+const waited = ref(0) // 已经等了几秒
+const failure = ref('')
+let controller = null
+let waitTimer = null
 
-    const sections = parseResponseToSections(fullContent)
+const waitingText = computed(() => {
+  if (!isLoading.value) return ''
+  if (hasReading.value) return '正在回答你的追问'
+  const count = cards.value.length
+  return `Flora 正在解读${count > 1 ? `这 ${count} 张牌` : '这张牌'}，写完会一起给你看`
+})
 
-    if (sections.length === 0) {
-      const msgObj = { role: 'assistant', content: '', _typing: true }
-      messages.push(msgObj)
-      await typewriter(msgObj, fullContent)
+const startWaiting = () => {
+  const start = Date.now()
+  isLoading.value = true
+  waited.value = 0
+  waitTimer = setInterval(() => { waited.value = Math.floor((Date.now() - start) / 1000) }, 1000)
+}
+
+const stopWaiting = () => {
+  isLoading.value = false
+  waited.value = 0
+  clearInterval(waitTimer)
+}
+
+// 还没有解读时要首次解读；有了以后，最后一条就是等着回答的追问。失败后重试也走这里
+const request = async () => {
+  const messages = sessionStore.messages
+  const pending = messages.at(-1)
+  const reading = {
+    question: sessionStore.question,
+    spread: sessionStore.selectedSpread,
+    cards: sessionStore.selectedCards,
+    ...options.value
+  }
+  controller = new AbortController()
+  const { signal } = controller
+  failure.value = ''
+  startWaiting()
+
+  let text
+  try {
+    if (pending) {
+      // 之前的聊天记录（不含这次的新消息），段落标题拼回正文
+      const history = messages.slice(0, -1).map(msg => ({
+        role: msg.role,
+        content: msg.sectionTitle ? `【${msg.sectionTitle}】${msg.content}` : msg.content
+      }))
+      text = await chat({ ...reading, history, message: pending.content }, signal)
     } else {
-      for (let i = 0; i < sections.length; i++) {
-        const section = sections[i]
-        await new Promise(resolve => setTimeout(resolve, 300))
-        const msgObj = {
-          role: 'assistant',
-          content: '',
-          sectionTitle: section.title,
-          sectionIcon: section.icon,
-          sectionType: section.type,
-          _typing: true
-        }
-        messages.push(msgObj)
-        await typewriter(msgObj, section.content)
-      }
+      text = await submitTarotReading(reading, signal)
     }
   } catch (error) {
-    console.error('发送消息失败:', error)
-    let errorMsg = '发送消息失败。'
-    if (error.message) errorMsg += ` (${error.message})`
-    messages.push({ role: 'assistant', content: errorMsg, _typing: false })
+    // 离开这一页时取消的，不算失败
+    if (signal.aborted) return
+    failure.value = error.message
+    followBottom()
+    return
   } finally {
-    isLoading.value = false
+    stopWaiting()
+  }
+  // 已经离开了：可能重新抽了牌，迟到的回复不能混进去
+  if (signal.aborted) return
+
+  const cleaned = cleanText(text)
+  const replies = (pending ? [{ role: 'assistant', content: cleaned }] : parseReading(cleaned)).filter(msg => msg.content)
+  if (!replies.length) {
+    failure.value = '这次没有收到任何内容。'
+    return
+  }
+  // 先把全文存好，动效只管显示，中途离开也不会少字
+  const from = messages.length
+  const wasAtBottom = isAtBottom()
+  messages.push(...replies)
+  startReveal(from)
+  if (!pending) {
+    expanded.value = false
+  } else if (wasAtBottom) {
+    // 把刚才的追问滚到最上面，从回答的开头往下读
+    await nextTick()
+    logEl.value?.children[from - 1].scrollIntoView({ block: 'start' })
   }
 }
 
-const submitReading = async () => {
-  isLoading.value = true
-  // 同上，等解读时如果重新抽了牌，这次的解读就不再显示
-  const messages = sessionStore.messages
+/* ===== 出字的动效 ===== */
 
-  try {
-    const requestData = {
-      question: sessionStore.question,
-      spread: sessionStore.selectedSpread,
-      cards: sessionStore.selectedCards
+const logEl = ref(null)
+const reveal = ref(null) // 正在出字时是 { from, count }：从第几条开始、一共显示了几个字
+let revealFrame = 0
+
+const startReveal = (from) => {
+  if (calm) return
+  const total = sessionStore.messages.slice(from).reduce((sum, msg) => sum + msg.content.length, 0)
+  const duration = Math.min(total * 12, 4000)
+  const start = performance.now()
+  const step = (now) => {
+    const count = Math.floor(total * Math.max(now - start, 0) / duration)
+    if (count >= total) {
+      reveal.value = null
+      return
     }
-
-    const response = await submitTarotReading(requestData)
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let fullContent = ''
-
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      const chunk = decoder.decode(value)
-      if (chunk) fullContent += chunk
-    }
-
-    const sections = parseResponseToSections(fullContent)
-
-    if (sections.length === 0) {
-      const msgObj = { role: 'assistant', content: '', _typing: true }
-      messages.push(msgObj)
-      await typewriter(msgObj, fullContent)
-    } else {
-      for (let i = 0; i < sections.length; i++) {
-        const section = sections[i]
-        await new Promise(resolve => setTimeout(resolve, 500))
-        const msgObj = {
-          role: 'assistant',
-          content: '',
-          sectionTitle: section.title,
-          sectionIcon: section.icon,
-          sectionType: section.type,
-          _typing: true
-        }
-        messages.push(msgObj)
-        await typewriter(msgObj, section.content)
-      }
-    }
-  } catch (error) {
-    console.error('提交塔罗占卜失败:', error)
-    let errorMsg = '抱歉，占卜分析暂时出现了问题。'
-    if (error.response) {
-      errorMsg += ` (错误码: ${error.response.status})`
-    } else if (error.request) {
-      errorMsg += ' 无法连接到服务器，请检查后端是否启动。'
-    } else {
-      errorMsg += ` ${error.message}`
-    }
-    messages.push({ role: 'assistant', content: errorMsg, _typing: false })
-  } finally {
-    isLoading.value = false
+    reveal.value = { from, count }
+    revealFrame = requestAnimationFrame(step)
   }
+  step(start)
+}
+
+const stopReveal = () => {
+  cancelAnimationFrame(revealFrame)
+  reveal.value = null
+}
+
+const shownMessages = computed(() => {
+  const { from, count } = reveal.value ?? { from: Infinity, count: 0 }
+  let left = count
+  const list = []
+  sessionStore.messages.forEach((msg, i) => {
+    if (i < from) {
+      list.push({ msg, text: msg.content, rest: '' })
+    } else if (i === from || left > 0) {
+      const shown = Math.max(left, 0)
+      list.push({ msg, text: msg.content.slice(0, shown), rest: msg.content.slice(shown) })
+      left -= msg.content.length
+    }
+  })
+  return list
+})
+
+/* ===== 滚动 ===== */
+
+const isAtBottom = () => {
+  const { scrollTop, clientHeight, scrollHeight } = scroller.value
+  return scrollHeight - scrollTop - clientHeight < 80
+}
+
+const scrollToBottom = async () => {
+  await nextTick()
+  if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
+}
+
+// 往上翻着看的时候不打扰
+const followBottom = () => {
+  if (isAtBottom()) scrollToBottom()
+}
+
+/* ===== 追问 ===== */
+
+const inputEl = ref(null)
+const inputMessage = ref('')
+const canSend = computed(() => hasReading.value && !isLoading.value && inputMessage.value.trim() !== '')
+
+// 跟着内容长高，最多三行由样式里的 max-height 管
+watch(inputMessage, () => {
+  inputEl.value.style.height = 'auto'
+  inputEl.value.style.height = `${inputEl.value.scrollHeight}px`
+}, { flush: 'post' })
+
+const onEnter = (event) => {
+  // 输入法选字时的回车不算。Safari 里选完字的那次回车 isComposing 已经是 false，要靠 229 认
+  if (event.isComposing || event.keyCode === 229 || event.shiftKey) return
+  event.preventDefault()
+  sendMessage()
+}
+
+const sendMessage = () => {
+  if (!canSend.value) return
+  stopReveal()
+  const messages = sessionStore.messages
+  // 上一句没回答成，又换了个问法：用新的替掉它
+  if (messages.at(-1).role === 'user') messages.pop()
+  messages.push({ role: 'user', content: inputMessage.value.trim() })
+  inputMessage.value = ''
+  request()
+  scrollToBottom()
+}
+
+const showSuggestions = computed(() =>
+  hasReading.value && !reveal.value && sessionStore.messages.every(msg => msg.role === 'assistant'))
+
+const suggestions = computed(() => {
+  const last = cards.value.at(-1)
+  return [
+    `「${last.position}」这张${last.nameCn}${last.upright ? '正位' : '逆位'}，放到我的事情上是什么意思？`,
+    '这几天我可以先做哪一件小事？',
+    '有哪些是牌看不出来、要我自己去确认的？'
+  ]
+})
+
+const fillSuggestion = (text) => {
+  inputMessage.value = text
+  inputEl.value.focus()
+}
+
+/* ===== 重新占卜 ===== */
+
+const restartDialog = ref(null)
+
+const restart = () => {
+  if (hasReading.value) restartDialog.value.showModal()
+  else router.push('/')
+}
+
+/* ===== 段落图标 ===== */
+
+const icons = {
+  // 月亮
+  opening: 'M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z',
+  // 两张牌，上面一张有星
+  reading: 'M9 4h9a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM13.5 8.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1zM5 6.5v11',
+  // 连成线的星
+  analysis: 'M3.5 17.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M8.5 8.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M13.5 14.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M17.5 5.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M5.7 16.2l3.6-6.4M11.1 9.6l2.8 3.8M15.6 13.1l2.8-6.2',
+  // 罗盘
+  guidance: 'M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z',
+  // 日出
+  closing: 'M3 18.5h18M7 18.5a5 5 0 0 1 10 0M12 5v4.5M4.8 11.3l2 2M19.2 11.3l-2 2',
+  // 没有标题的回复用四角星
+  flora: 'M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z'
 }
 
 onMounted(() => {
-  if (sessionStore.messages.length === 0) {
-    submitReading()
+  contextObserver.observe(contextEl.value)
+  if (!hasReading.value) {
+    request()
+  } else if (sessionStore.messages.at(-1).role === 'user') {
+    failure.value = '刚才离开了这一页，回答就停下了。'
+    scrollToBottom()
   }
 })
 
 onUnmounted(() => {
-  if (typewriterTimeout.value) clearTimeout(typewriterTimeout.value)
+  // 不看了就取消还在等的请求，后端会停掉对应的 AI
+  controller?.abort()
+  clearInterval(waitTimer)
+  cancelAnimationFrame(revealFrame)
+  contextObserver.disconnect()
 })
 </script>
 
@@ -313,10 +487,21 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   max-width: 860px;
   margin: 0 auto;
   position: relative;
   overflow: hidden;
+}
+
+button:focus-visible,
+.chat-messages:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.chat-messages:focus-visible {
+  outline-offset: -2px;
 }
 
 /* ===== 星空背景 ===== */
@@ -386,37 +571,38 @@ onUnmounted(() => {
 .chat-header {
   position: relative;
   z-index: 10;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 1rem 1.5rem;
-  background: linear-gradient(180deg, rgba(8, 11, 22, 0.98) 0%, rgba(8, 11, 22, 0.85) 80%, transparent 100%);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(212, 168, 83, 0.1);
+  padding: 0.8rem 1.5rem;
+  background: rgba(8, 11, 22, 0.95);
 }
 
-.back-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+.restart-btn {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 40px;
+  padding: 0 0.9rem 0 0.7rem;
+  border-radius: 20px;
   border: 1px solid var(--midnight-border);
   background: rgba(26, 31, 53, 0.6);
-  color: var(--text-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  white-space: nowrap;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   transition: all 0.3s;
-  flex-shrink: 0;
 }
 
-.back-btn:hover {
+.restart-btn:hover {
   border-color: var(--gold-dim);
   color: var(--gold);
   background: rgba(212, 168, 83, 0.08);
 }
 
 .header-content {
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -439,34 +625,187 @@ onUnmounted(() => {
 
 .header-subtitle {
   font-family: var(--font-body);
-  font-size: 0.7rem;
-  color: var(--text-muted);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
   letter-spacing: 0.25em;
-  text-transform: uppercase;
-}
-
-.header-spacer {
-  width: 40px;
-  flex-shrink: 0;
 }
 
 /* ===== 消息区域 ===== */
 .chat-messages {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 1.5rem 1.5rem 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
   position: relative;
   z-index: 1;
+}
+
+.message-list {
+  padding: 0 1.5rem 2rem;
+}
+
+/* ===== 这次占卜的问题和牌 ===== */
+/* 自己不占高度，正文上面的空由 message-list 留 */
+.context-dock {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 5;
+}
+
+.context {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 0 1.5rem 0.8rem;
+  background: rgba(13, 16, 32, 0.97);
+  border-top: 1px solid rgba(212, 168, 83, 0.12);
+  border-bottom: 1px solid rgba(212, 168, 83, 0.2);
+}
+
+.context.slim {
+  padding-bottom: 0;
+}
+
+.context.slim .context-detail,
+.context:not(.slim) .context-brief {
+  display: none;
+}
+
+.context-question {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.5rem 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  text-align: left;
+  cursor: pointer;
+}
+
+.context-label {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  color: var(--gold);
+}
+
+.context-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-text.full {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.context-brief {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.context-arrow {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--gold);
+  transition: transform 0.3s;
+}
+
+.context-question[aria-expanded='true'] .context-arrow {
+  transform: rotate(180deg);
+}
+
+.context-option {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.context-spread {
+  margin: 0.1rem 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--gold);
+}
+
+.context-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.context-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.context-face {
+  --face-w: 30px;
+  flex-shrink: 0;
+  width: var(--face-w);
+  height: calc(var(--face-w) * var(--ratio));
+  border-radius: 6.5% / calc(6.5% / var(--ratio));
+}
+
+.context-face.reversed {
+  transform: rotate(180deg);
+}
+
+.context-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.context-position {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.context-name {
+  font-size: 0.85rem;
+}
+
+.context-way {
+  display: inline-block;
+  font-size: 0.75rem;
+  color: var(--gold-light);
+}
+
+.context-way.reversed {
+  color: var(--accent-rose);
+}
+
+/* 等首次解读时把牌摆大一点 */
+.context.large .context-card {
+  flex-direction: column;
+  align-self: start;
+  text-align: center;
+}
+
+.context.large .context-face {
+  --face-w: clamp(44px, 12vw, 84px);
 }
 
 /* ===== 消息基础样式 ===== */
 .message {
   display: flex;
-  gap: 0.75rem;
   max-width: 88%;
+  margin-top: 1.2rem;
+  scroll-margin-top: 56px;
   animation: messageAppear 0.5s ease both;
 }
 
@@ -475,81 +814,31 @@ onUnmounted(() => {
   to { opacity: 1; transform: translateY(0); }
 }
 
+.message-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  position: relative;
+  z-index: 1;
+}
+
 /* 用户消息 */
 .message.user {
-  align-self: flex-end;
-  flex-direction: row-reverse;
+  width: fit-content;
+  margin-left: auto;
 }
 
 .message.user .message-body {
   background: linear-gradient(135deg, #3b2870 0%, #5a3a8a 50%, #3b2870 100%);
   border: 1px solid rgba(139, 92, 246, 0.25);
   border-radius: 18px 18px 4px 18px;
-  padding: 0.9rem 1.3rem;
-  position: relative;
-  overflow: hidden;
-}
-
-.message.user .message-body::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, transparent 40%, rgba(255, 255, 255, 0.03) 50%, transparent 60%);
-  background-size: 250% 250%;
-  animation: userShimmer 4s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes userShimmer {
-  0% { background-position: 200% 200%; }
-  100% { background-position: -50% -50%; }
+  padding: 0.8rem 1.2rem;
 }
 
 .message.user .message-content {
-  color: var(--text-primary);
-  font-size: 0.95rem;
   line-height: 1.7;
-  position: relative;
-  z-index: 1;
-}
-
-/* AI 消息头像 */
-.message-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  position: relative;
-  margin-top: 2px;
-}
-
-.avatar-glow {
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(212, 168, 83, 0.2) 0%, transparent 70%);
-  opacity: 0.5;
-  transition: opacity 0.5s;
-}
-
-.avatar-glow.active {
-  opacity: 1;
-  animation: orbPulse 2s ease-in-out infinite;
-}
-
-@keyframes orbPulse {
-  0%, 100% { transform: scale(1); opacity: 0.6; }
-  50% { transform: scale(1.3); opacity: 1; }
-}
-
-.avatar-icon {
-  font-size: 1.1rem;
-  color: var(--gold);
-  position: relative;
-  z-index: 1;
 }
 
 /* AI 消息体 */
@@ -581,25 +870,20 @@ onUnmounted(() => {
 .message.assistant .message-body::after {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   background: radial-gradient(ellipse at 50% 0%, rgba(212, 168, 83, 0.03) 0%, transparent 60%);
   pointer-events: none;
 }
 
 .message.assistant .message-content {
-  white-space: pre-wrap;
-  color: var(--text-primary);
-  font-size: 0.95rem;
-  line-height: 1.85;
-  position: relative;
-  z-index: 1;
-  font-family: var(--font-body);
+  line-height: 1.8;
 }
 
-/* ===== 打字中的光晕效果 ===== */
+.message-rest {
+  opacity: 0;
+}
+
+/* ===== 出字中的光晕效果 ===== */
 .message.assistant.typing .message-body {
   animation: typingGlow 1.8s ease-in-out infinite;
 }
@@ -705,45 +989,56 @@ onUnmounted(() => {
 .section-header {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.8rem;
-  padding-bottom: 0.6rem;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.5rem;
   border-bottom: 1px solid rgba(212, 168, 83, 0.08);
   position: relative;
   z-index: 1;
 }
 
 .section-icon {
-  font-size: 1.1rem;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .section-title {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   letter-spacing: 0.08em;
   color: var(--gold);
 }
 
-/* ===== 加载动画 ===== */
-.loading-message {
-  opacity: 1 !important;
-  animation: none !important;
+/* ===== 等回复 ===== */
+.waiting {
+  display: none;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin-top: 1.4rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
 }
 
-.oracle-typing {
+.waiting.active {
   display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.3rem 0;
+}
+
+.waiting-time {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
 .oracle-orb {
+  flex-shrink: 0;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--gold);
-  box-shadow: 0 0 12px rgba(212, 168, 83, 0.6), 0 0 24px rgba(212, 168, 83, 0.3);
   animation: orbBreath 1.8s ease-in-out infinite;
 }
 
@@ -758,51 +1053,140 @@ onUnmounted(() => {
   }
 }
 
-.oracle-text {
-  font-family: var(--font-body);
+/* ===== 没成功 ===== */
+.failure {
+  margin-top: 1.4rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid rgba(232, 121, 168, 0.4);
+  border-radius: 12px;
+  background: rgba(45, 20, 34, 0.8);
+  line-height: 1.7;
+}
+
+.failure-title {
+  font-weight: 600;
+  color: var(--accent-rose);
+}
+
+.failure-text {
+  overflow-wrap: anywhere;
+}
+
+.failure-hint {
   font-size: 0.85rem;
-  color: var(--text-muted);
-  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.retry-btn {
+  margin-top: 0.8rem;
+  min-height: 40px;
+  padding: 0 1.5rem;
+  border: 1px solid var(--gold-dim);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--gold);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.retry-btn:hover {
+  border-color: var(--gold);
+  background: rgba(212, 168, 83, 0.08);
+}
+
+/* ===== 可以这样追问 ===== */
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 1.6rem;
+}
+
+.suggestions-title {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.suggestion {
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(212, 168, 83, 0.25);
+  border-radius: 12px;
+  background: rgba(22, 25, 42, 0.8);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+
+.suggestion:hover {
+  border-color: var(--gold);
 }
 
 /* ===== 输入区域 ===== */
 .chat-input {
   position: relative;
   z-index: 10;
-  padding: 1rem 1.5rem 1.5rem;
-  background: linear-gradient(0deg, rgba(8, 11, 22, 0.98) 0%, rgba(8, 11, 22, 0.85) 80%, transparent 100%);
+  padding: 0.8rem 1.5rem 1.2rem;
+  background: rgba(8, 11, 22, 0.95);
+}
+
+.skip-btn {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 0.6rem;
+  min-height: 36px;
+  padding: 0 1.2rem;
+  border: 1px solid var(--gold-dim);
+  border-radius: 18px;
+  background: rgba(13, 16, 32, 0.95);
+  color: var(--gold);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .input-wrapper {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.75rem;
   background: rgba(22, 25, 42, 0.9);
-  border: 1px solid rgba(212, 168, 83, 0.12);
+  border: 1px solid rgba(212, 168, 83, 0.25);
   border-radius: 28px;
   padding: 0.4rem 0.5rem 0.4rem 1.5rem;
   transition: border-color 0.3s, box-shadow 0.3s;
 }
 
-.input-wrapper:focus-within {
-  border-color: rgba(212, 168, 83, 0.3);
-  box-shadow: 0 0 20px rgba(212, 168, 83, 0.06);
+.input-wrapper:has(textarea:focus) {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 0 20px rgba(212, 168, 83, 0.12);
 }
 
-.input-wrapper input {
+.input-wrapper textarea {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
+  resize: none;
   color: var(--text-primary);
   font-family: var(--font-body);
-  font-size: 0.95rem;
-  padding: 0.6rem 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  padding: 0.625rem 0;
+  max-height: calc(4.5em + 1.25rem);
 }
 
-.input-wrapper input::placeholder {
-  color: var(--text-muted);
-  font-style: italic;
+.input-wrapper textarea::placeholder {
+  color: var(--text-secondary);
 }
 
 .send-btn {
@@ -828,6 +1212,130 @@ onUnmounted(() => {
 .send-btn:disabled {
   opacity: 0.3;
   cursor: not-allowed;
-  transform: none;
+}
+
+/* ===== 重新占卜前先问一句 ===== */
+.restart-dialog {
+  margin: auto;
+  width: min(360px, calc(100vw - 2rem));
+  padding: 1.4rem;
+  border: 1px solid rgba(212, 168, 83, 0.25);
+  border-radius: 14px;
+  background: var(--midnight);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.restart-dialog::backdrop {
+  background: rgba(4, 6, 14, 0.7);
+}
+
+.restart-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.restart-text {
+  margin: 0.6rem 0 1.2rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.restart-actions {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.dialog-btn {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--midnight-border);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.dialog-btn.primary {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.dialog-btn:hover {
+  background: rgba(212, 168, 83, 0.08);
+}
+
+/* ===== 窄屏 ===== */
+@media (max-width: 640px) {
+  .chat-header {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .header-ornament {
+    display: none;
+  }
+
+  .header-title {
+    font-size: 1.1rem;
+  }
+
+  .header-subtitle {
+    letter-spacing: 0.1em;
+  }
+
+  .context {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .context-brief {
+    display: none;
+  }
+
+  .context-card {
+    flex-direction: column;
+    align-self: start;
+    gap: 0.3rem;
+    text-align: center;
+  }
+
+  .message-list {
+    padding: 0 0.75rem 1.5rem;
+  }
+
+  .message {
+    margin-top: 0.75rem;
+  }
+
+  .message.assistant {
+    max-width: none;
+  }
+
+  .message.assistant .message-body {
+    padding: 0.8rem 0.8rem 0.9rem;
+  }
+
+  .message.assistant .message-content {
+    line-height: 1.7;
+  }
+
+  .chat-input {
+    padding: 0.6rem 0.75rem 0.8rem;
+  }
+
+  .input-wrapper {
+    padding-left: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star,
+  .message,
+  .oracle-orb {
+    animation: none;
+  }
 }
 </style>
