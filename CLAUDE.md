@@ -25,19 +25,21 @@
 backend/src/main/java/com/aitarot/
 ├── AiTarotApplication.java          # 启动类
 ├── config/
+│   ├── CorsConfig.java              # 跨域设置，默认不放行
 │   ├── SpringAiConfig.java          # ChatClient Bean 配置
 │   └── TarotAiProperties.java       # 解读来源的设置（tarot.ai）
 ├── controller/
 │   └── TarotController.java         # REST API（/api/tarot）
 ├── model/
 │   ├── ChatMessage.java             # 聊天消息
-│   ├── SpreadPositionMeanings.java  # 牌阵位置含义映射
+│   ├── SpreadPositionMeanings.java  # 牌阵的名字和牌位含义
 │   ├── TarotCard.java               # 塔罗牌模型
 │   └── dto/                         # 请求 DTO
 ├── prompt/
-│   └── PromptTemplates.java         # AI Prompt 模板常量
+│   └── PromptTemplates.java         # AI Prompt 模板常量、各牌阵的解读指引
 └── service/
     ├── TarotAiService.java          # AI 调用核心逻辑
+    ├── TarotRequestValidator.java   # 调用 AI 前检查请求
     └── LocalCliService.java         # 调用本机的 AI 命令行
 
 frontend/src/
@@ -96,11 +98,16 @@ cd frontend && npm install && npm run dev  # 端口 5173，/api 代理到 8081
 - SSE 端点返回 `Flux<String>`
 - 新增 API：先写 DTO → Controller → Service，DTO 放 `model/dto/`
 - Prompt 模板集中在 `PromptTemplates.java`，用 Java 文本块（`"""`）
+- 通用的解读要求只写在三段模板里；每个牌阵的读法写在 `PromptTemplates` 的 `SPREAD_GUIDES`，牌位写在 `SpreadPositionMeanings`，后端加牌阵时各加一份
+- 首次解读固定用【开场白】【牌面解读】【整体分析】【指引与建议】【结束语】五个标题，页面按它们分段；传给模型的牌位、正逆位不要带【】
+- 不合格的请求在 `TarotRequestValidator` 里挡掉，回 400 和一句中文说明，不调用 AI
+- 不要对所有来源开放跨域。前端代理会把页面的 `Origin` 原样转来，所以默认是不注册跨域规则，而不是拒绝所有带 `Origin` 的请求
 - 后端不保存占卜数据，问题、牌阵、牌和聊天记录都由前端随请求发来
 
 ## 环境配置
 
 - AI：默认用 DeepSeek，密钥来自环境变量或 `backend/.env` 的 `DEEPSEEK_API_KEY`；`TAROT_AI_PROVIDER` 设为 `claude` 或 `codex` 时改用本机的命令行，不需要密钥
+- 后端默认只听 `127.0.0.1`，用 `SERVER_ADDRESS` 改；允许的跨域来源写在 `TAROT_CORS_ALLOWED_ORIGINS`，默认空
 - 本机命令行能读写文件、跑命令，改 `LocalCliService` 时保持：工具和会话保存关闭、空的临时文件夹、用户填的内容只走标准输入、环境变量只传必要的
 - 前端代理：`vite.config.js` 中 `/api` → `http://localhost:8081`
 

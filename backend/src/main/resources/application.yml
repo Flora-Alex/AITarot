@@ -23,8 +23,11 @@ tarot:
       codex:
         command: ${TAROT_CODEX_COMMAND:codex}
         model: ${TAROT_CODEX_MODEL:gpt-6-luna}
+  cors:
+    allowed-origins: ${TAROT_CORS_ALLOWED_ORIGINS:}  # 允许哪些网站的页面直接调接口，逗号分隔，默认都不许
 
 server:
+  address: ${SERVER_ADDRESS:127.0.0.1}  # 默认只有本机能访问
   port: 8081
 
 logging:

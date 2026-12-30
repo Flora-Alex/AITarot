@@ -55,7 +55,7 @@ cd backend
 mvn spring-boot:run
 ```
 
-后端地址为 <http://localhost:8081>。
+后端地址为 <http://localhost:8081>，默认只有本机能访问。要给别的机器用，启动时把环境变量 `SERVER_ADDRESS` 设成要监听的地址，例如 `0.0.0.0`。接口没有登录，能访问到的人都能花你的 AI 额度。
 
 ### 3. 启动前端
 
@@ -84,10 +84,10 @@ npm run dev
 
 ```bash
 cd backend
-TAROT_AI_PROVIDER=claude SERVER_ADDRESS=127.0.0.1 mvn spring-boot:run
+TAROT_AI_PROVIDER=claude mvn spring-boot:run
 ```
 
-`SERVER_ADDRESS=127.0.0.1` 让后端只接受本机的访问。`TAROT_AI_PROVIDER` 和下面几项也可以写进 `backend/.env`，`SERVER_ADDRESS` 不行。
+`TAROT_AI_PROVIDER` 和下面几项也可以写进 `backend/.env`。
 
 > [!WARNING]
 > 这个入口只给在自己电脑上运行本项目的人自己用，消耗的是你自己账号的额度。不要用个人订阅的登录给别人提供服务：Claude Code 的 [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) 不允许用 Free、Pro、Max 等登录替自己的用户转发请求（2026-12-30 查看）。Codex 的条款请自行核对。
@@ -116,6 +116,8 @@ TAROT_AI_PROVIDER=claude SERVER_ADDRESS=127.0.0.1 mvn spring-boot:run
 | `spring.ai.openai.chat.options.model` | `deepseek-v4-flash` | 模型名称 |
 | `spring.ai.openai.chat.options.temperature` | `0.8` | 采样温度 |
 | `tarot.ai.provider` | `${TAROT_AI_PROVIDER:deepseek}` | 谁来出解读，见[用本机的 AI 命令行](#用本机的-ai-命令行可选) |
+| `tarot.cors.allowed-origins` | `${TAROT_CORS_ALLOWED_ORIGINS:}` | 允许哪些网站的页面直接调接口，逗号分隔，默认都不许。填了以后只认列出的来源，还要用本机的开发页面时，把 `http://localhost:5173` 也写上 |
+| `server.address` | `${SERVER_ADDRESS:127.0.0.1}` | 后端监听的地址，默认只有本机能访问 |
 | `server.port` | `8081` | 后端端口 |
 
 换用其他兼容 OpenAI 接口的服务时，修改 `base-url` 和 `model` 即可。[CONFIG_GUIDE.md](CONFIG_GUIDE.md) 中提到的演示模式和 `OPENAI_*`、`DEMO_MODE` 变量在当前代码中没有实现，配置请以本页为准。
@@ -138,6 +140,10 @@ TAROT_AI_PROVIDER=claude SERVER_ADDRESS=127.0.0.1 mvn spring-boot:run
 | `/submit-reading` | JSON：`question`、`spread`、`cards` | 文本流 | 根据问题、牌阵和牌面生成解读 |
 | `/chat` | JSON：`question`、`spread`、`cards`、`history`、`message` | 文本流 | 继续追问，`history` 是之前的对话，每条包含 `role` 和 `content` |
 
+二选一牌阵的两个请求都要多带 `optionA`、`optionB`，各不超过 30 字。
+
+缺问题、缺牌、牌阵不认识、张数对不上、二选一缺选项，或者追问的对话太长时，返回 400 和一句中文说明，不会调用 AI。
+
 文本流的类型是 `text/plain`，不是 `text/event-stream`，因此不能用浏览器的 `EventSource` 接收。
 
 ## 目录结构
@@ -149,14 +155,15 @@ AITarot/
 │   └── src/main/
 │       ├── java/com/aitarot/
 │       │   ├── AiTarotApplication.java
-│       │   ├── config/                      # ChatClient 配置、解读来源的设置
+│       │   ├── config/                      # ChatClient 配置、解读来源和跨域的设置
 │       │   ├── controller/TarotController.java
 │       │   ├── model/
 │       │   │   ├── SpreadPositionMeanings.java  # 牌阵与牌位含义
 │       │   │   └── dto/                     # 请求对象
-│       │   ├── prompt/PromptTemplates.java  # 塔罗师人设与解读模板
+│       │   ├── prompt/PromptTemplates.java  # 塔罗师人设、解读模板、各牌阵的解读指引
 │       │   └── service/
 │       │       ├── TarotAiService.java      # 组装提示词与调用模型
+│       │       ├── TarotRequestValidator.java  # 调用模型前检查请求
 │       │       └── LocalCliService.java     # 调用本机的 AI 命令行
 │       └── resources/application.yml
 ├── frontend/
@@ -202,7 +209,7 @@ AITarot/
 
 ## 当前限制
 
-- 追问时会带上之前的全部对话，没有长度限制；对话太长、超出模型上限时，追问会返回错误提示。
+- 追问时会带上之前的全部对话，最多 100 条、连同这次的话共 20000 字，超过后要开始新的占卜。
 - 后端是流式返回，但页面会等全文收完后再分段逐字显示。用本机的 AI 命令行时，后端也是等全文出来才返回。
 - 牌库只有 22 张大阿卡纳。牌包里还没有图的牌，用文字牌面代替。
 

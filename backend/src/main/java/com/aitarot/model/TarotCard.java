@@ -12,7 +12,7 @@ public class TarotCard {
     private String name;
     private String nameCn;
     private String type;
-    private boolean upright;
+    private Boolean upright;
     private String imagePath;
     private String uprightMeaning;
     private String reversedMeaning;
