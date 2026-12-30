@@ -48,7 +48,7 @@ const router = useRouter()
 const sessionStore = useSessionStore()
 
 const startDivination = () => {
-  sessionStore.clearMessages()
+  sessionStore.startOver()
   router.push('/question')
 }
 </script>

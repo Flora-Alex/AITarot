@@ -1,109 +1,83 @@
 <template>
-  <div class="spread-select">
+  <form class="spread-select" @submit.prevent="startDraw">
     <!-- 星空背景 -->
     <div class="starfield">
       <div v-for="i in 15" :key="i" class="star" :class="`star-${i}`"></div>
     </div>
 
-    <h1 class="page-title">选择牌阵</h1>
-
-    <div class="spread-container">
-      <button class="nav-btn" @click="prevSpread">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M15 18l-6-6 6-6"/>
-        </svg>
-      </button>
-
-      <div class="spread-card">
-        <div class="spread-preview">
-          <div v-if="currentSpread.id === 'three-card'" class="three-card-spread">
-            <div class="card-slot">1</div>
-            <div class="card-slot">2</div>
-            <div class="card-slot">3</div>
-          </div>
-          <div v-else class="cross-spread">
-            <div class="card-slot top">3</div>
-            <div class="cross-middle">
-              <div class="card-slot left">1</div>
-              <div class="card-slot center">4</div>
-              <div class="card-slot right">2</div>
-            </div>
-            <div class="card-slot bottom">5</div>
-          </div>
-        </div>
-
-        <div class="spread-info">
-          <h2 class="spread-name">{{ currentSpread.name }}</h2>
-          <p class="spread-subtitle">{{ currentSpread.subtitle }}</p>
-          <div class="spread-divider"></div>
-          <div class="description">
-            <p v-for="(p, i) in currentSpread.description" :key="i">{{ p }}</p>
-          </div>
-        </div>
-      </div>
-
-      <button class="nav-btn" @click="nextSpread">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 18l6-6-6-6"/>
-        </svg>
-      </button>
+    <div class="top">
+      <BackLink to="/question" @click="save">改问题</BackLink>
+      <h1 class="page-title">选择牌阵</h1>
+      <p v-if="sessionStore.question" class="asked">你的问题：{{ sessionStore.question }}</p>
     </div>
 
-    <button @click="startDraw" class="start-btn">
-      <span class="btn-text">开始抽牌</span>
-    </button>
-  </div>
+    <div class="spread-list">
+      <div
+        v-for="spread in spreads"
+        :key="spread.id"
+        class="spread-card"
+        :class="{ selected: spread.id === selected.id }"
+      >
+        <button type="button" class="spread-choice" :aria-pressed="spread.id === selected.id" @click="selected = spread">
+          <span class="spread-preview"><SpreadPreview :spread="spread" /></span>
+          <span class="spread-heading">
+            <span class="spread-name">{{ spread.name }}</span>
+            <span class="spread-count">{{ spread.cardCount }} 张</span>
+          </span>
+          <span class="spread-ask">适合问：{{ spread.subtitle }}</span>
+          <span class="spread-description">{{ spread.description }}</span>
+        </button>
+
+        <!-- 二选一要先写清两个选择 -->
+        <div v-if="spread.options && spread.id === selected.id" class="option-fields">
+          <label class="option-field">
+            <span class="option-label">选择 A</span>
+            <input v-model="optionA" class="option-input" maxlength="30" placeholder="比如：接受外地的工作" />
+          </label>
+          <label class="option-field">
+            <span class="option-label">选择 B</span>
+            <input v-model="optionB" class="option-input" maxlength="30" placeholder="比如：留在现在的公司" />
+          </label>
+          <p class="option-tip">各写一句，最多 30 个字</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <p class="bottom-text" role="status">{{ ready ? `已选「${selected.name}」` : `先在「${selected.name}」里写下 A 和 B 两个选择` }}</p>
+      <button type="submit" class="start-btn" :disabled="!ready">下一步 · 去抽牌</button>
+    </div>
+  </form>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
+import { spreads, defaultSpread } from '../data/spreads'
+import BackLink from '../components/BackLink.vue'
+import SpreadPreview from '../components/SpreadPreview.vue'
 
 const router = useRouter()
 const sessionStore = useSessionStore()
-const currentIndex = ref(0)
 
-const spreads = [
-  {
-    id: 'three-card',
-    name: '三张牌解析法',
-    subtitle: '适合综合分析 & 单事解析',
-    description: [
-      '通用型解析牌阵，可以自由定义',
-      '应用在很多场合，不受约束的解析相关事物',
-      '或用来分析独立事情的某个方面'
-    ],
-    cardCount: 3
-  },
-  {
-    id: 'love-cross',
-    name: '爱情大十字',
-    subtitle: '解析两性关系 & 爱情状况',
-    description: [
-      '注重内心情感，主要应用于情侣之间',
-      '善于洞悉彼此关系中的情感状况并分析结果',
-      '本牌阵布局合理清晰，用于感情心理的解析可以为感情生活中带来帮助',
-      '如果你想解决感情问题，不妨试一下这个牌阵'
-    ],
-    cardCount: 5
-  }
-]
+// 从抽牌页退回来时，还是之前选的牌阵、之前写的 A 和 B
+const selected = ref(spreads.find(spread => spread.id === sessionStore.selectedSpread?.id) ?? defaultSpread)
+const optionA = ref(sessionStore.optionA)
+const optionB = ref(sessionStore.optionB)
 
-const currentSpread = ref(spreads[0])
+const ready = computed(() => !selected.value.options || Boolean(optionA.value.trim() && optionB.value.trim()))
 
-const nextSpread = () => {
-  currentIndex.value = (currentIndex.value + 1) % spreads.length
-  currentSpread.value = spreads[currentIndex.value]
-}
-
-const prevSpread = () => {
-  currentIndex.value = (currentIndex.value - 1 + spreads.length) % spreads.length
-  currentSpread.value = spreads[currentIndex.value]
+const save = () => {
+  sessionStore.setSelectedSpread(selected.value)
+  // 别的牌阵不带 A 和 B
+  const { options } = selected.value
+  sessionStore.setOptions(options ? optionA.value.trim() : '', options ? optionB.value.trim() : '')
 }
 
 const startDraw = () => {
-  sessionStore.setSelectedSpread(currentSpread.value)
+  if (!ready.value) return
+  save()
   router.push('/draw-result')
 }
 </script>
@@ -114,9 +88,8 @@ const startDraw = () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2rem;
+  padding: 1.5rem 1rem 0;
   position: relative;
-  overflow: hidden;
 }
 
 /* 星空背景 */
@@ -156,163 +129,207 @@ const startDraw = () => {
   50% { opacity: 0.7; transform: scale(1.3); }
 }
 
+.top {
+  width: 100%;
+  max-width: 1060px;
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.top .back-link {
+  display: flex;
+}
+
 .page-title {
   font-family: var(--font-display);
-  font-size: 2.2rem;
+  font-size: 2rem;
   font-weight: 600;
   letter-spacing: 0.15em;
-  margin-bottom: 2rem;
   background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  position: relative;
-  z-index: 1;
 }
 
-.spread-container {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-  position: relative;
-  z-index: 1;
-}
-
-.nav-btn {
-  width: 48px;
-  height: 48px;
-  background: transparent;
-  border: 1px solid var(--midnight-border);
-  border-radius: 50%;
+.asked {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
   color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.3s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow-wrap: anywhere;
 }
 
-.nav-btn:hover {
-  border-color: var(--gold-dim);
-  color: var(--gold);
-  background: rgba(212, 168, 83, 0.06);
+.spread-list {
+  width: 100%;
+  max-width: 1060px;
+  margin: 1.5rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+  position: relative;
+  z-index: 1;
 }
 
 .spread-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid rgba(212, 168, 83, 0.15);
+  border-radius: 14px;
   background: rgba(22, 25, 42, 0.9);
-  border: 1px solid rgba(212, 168, 83, 0.1);
-  border-radius: 16px;
-  padding: 2rem;
-  width: 600px;
-  min-height: 480px;
+  transition: border-color 0.3s, background 0.3s;
+}
+
+.spread-card:hover { border-color: var(--gold-dim); }
+
+.spread-card.selected {
+  border-color: var(--gold);
+  background: #1f2030;
+  box-shadow: 0 0 25px rgba(212, 168, 83, 0.12);
+}
+
+.spread-choice {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 1.1rem 0.8rem;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
 }
 
 .spread-preview {
+  flex: 1;
   display: flex;
-  justify-content: center;
   align-items: center;
-  min-height: 220px;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.6rem;
 }
 
-.three-card-spread {
+.spread-heading {
   display: flex;
-  gap: 1.5rem;
-}
-
-.cross-spread {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.cross-middle {
-  display: flex;
-  gap: 1.5rem;
-  align-items: center;
-}
-
-.card-slot {
-  width: 75px;
-  height: 110px;
-  background: linear-gradient(145deg, rgba(37, 43, 69, 0.8), rgba(26, 31, 53, 0.9));
-  border: 1px solid rgba(212, 168, 83, 0.15);
-  border-radius: 8px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: var(--gold-dim);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.1rem;
-  transition: border-color 0.3s;
-}
-
-.spread-info {
-  text-align: center;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
 }
 
 .spread-name {
-  font-family: var(--font-display);
-  font-size: 1.8rem;
+  font-size: 1.1rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  margin-bottom: 0.4rem;
+}
+
+.selected .spread-name { color: var(--gold-light); }
+
+.spread-count {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--gold);
+}
+
+.spread-ask {
+  font-size: 0.9rem;
   color: var(--text-primary);
 }
 
-.spread-subtitle {
-  color: var(--text-muted);
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  font-style: italic;
-  margin-bottom: 1rem;
-}
-
-.spread-divider {
-  width: 60px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
-  margin: 0 auto 1rem;
-}
-
-.description {
+.spread-description {
+  font-size: 0.85rem;
+  line-height: 1.7;
   color: var(--text-secondary);
-  line-height: 1.8;
 }
 
-.description p {
-  margin-bottom: 0.4rem;
+.option-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 0.8rem 1.1rem;
+}
+
+.option-field {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.option-label {
+  flex-shrink: 0;
   font-size: 0.9rem;
+  color: var(--gold);
+}
+
+.option-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(212, 168, 83, 0.3);
+  border-radius: 6px;
+  background: var(--midnight);
+  color: var(--text-primary);
   font-family: var(--font-body);
+  font-size: 1rem;
+}
+
+.option-input::placeholder { color: var(--text-muted); }
+
+.option-input:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+
+.option-tip {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* 一直贴在底部，选完不用滚到最下面 */
+.bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  align-self: stretch;
+  margin: auto -1rem 0;
+  padding: 0.8rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 1.5rem;
+  background: rgba(8, 11, 22, 0.94);
+  border-top: 1px solid rgba(212, 168, 83, 0.2);
+}
+
+.bottom-text {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
 }
 
 .start-btn {
-  padding: 1rem 3.5rem;
+  padding: 0.8rem 2rem;
   font-family: var(--font-display);
   font-size: 1rem;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.15em;
   background: transparent;
   border: 1px solid var(--gold-dim);
   border-radius: 0;
   color: var(--gold);
   cursor: pointer;
   transition: all 0.4s;
-  position: relative;
-  z-index: 1;
 }
 
-.start-btn:hover {
+.start-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.start-btn:hover:not(:disabled) {
   border-color: var(--gold);
   background: rgba(212, 168, 83, 0.08);
   box-shadow: 0 0 25px rgba(212, 168, 83, 0.12);
-  transform: translateY(-2px);
-}
-
-.btn-text {
-  position: relative;
-  z-index: 1;
 }
 </style>

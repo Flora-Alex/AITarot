@@ -195,7 +195,7 @@ function show() {
 
 .pack-current {
   margin-left: 0.6rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 400;
   color: var(--gold);
 }
@@ -206,7 +206,7 @@ function show() {
 }
 
 .pack-missing {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--gold-dim);
 }
 

@@ -7,8 +7,15 @@
 
     <!-- 指引页面 -->
     <div v-if="currentStep === 'guide'" class="guide-container">
-      <h1 class="spread-title">{{ spreadTitle }}</h1>
-      <p class="guide-tip">专注你的问题，保持静心，依次为这 {{ positions.length }} 个位置选牌</p>
+      <BackLink to="/spread-select" class="guide-back">换牌阵</BackLink>
+      <h1 class="spread-title">{{ spread.name }}</h1>
+      <p class="guide-tip">专注你的问题，保持静心，{{ positions.length > 1 ? `依次为这 ${positions.length} 个位置选牌` : '选出一张牌' }}</p>
+      <dl v-if="spread.options" class="guide-options">
+        <template v-for="(text, key) in optionTexts" :key="key">
+          <dt>{{ key }}</dt>
+          <dd>{{ text }}</dd>
+        </template>
+      </dl>
 
       <div class="guide-list">
         <div v-for="(position, i) in positions" :key="i" class="guide-item">
@@ -37,17 +44,18 @@
 
     <!-- 挑牌和结果共用一个牌阵：先扣着放进牌位，确认后原地翻开 -->
     <div v-else class="table" :class="currentStep">
+      <BackLink v-if="currentStep === 'pick'" to="/spread-select" class="table-back">换牌阵</BackLink>
       <CardPackPicker class="table-pack" compact />
-      <h1 v-if="currentStep === 'result'" class="spread-name">{{ spreadTitle }}</h1>
+      <h1 v-if="currentStep === 'result'" class="spread-name">{{ spread.name }}</h1>
       <div v-else ref="statusEl" class="pick-status" role="status">
         <p class="pick-count">已选 {{ pickedCount }}/{{ positions.length }}<template v-if="nextSlot >= 0">，还差 {{ positions.length - pickedCount }} 张</template></p>
         <p class="pick-next">
-          <template v-if="nextSlot >= 0">下一张代表「{{ positions[nextSlot].name }}」</template>
+          <template v-if="nextSlot >= 0">{{ positions.length > 1 ? '下一张' : '这张牌' }}代表「{{ positions[nextSlot].name }}」</template>
           <template v-else>想换的话，点已选的牌放回去</template>
         </p>
       </div>
 
-      <div ref="boardEl" class="board" :style="boardSize">
+      <div ref="boardEl" class="board" :style="{ '--cols': spread.cols, '--rows': spread.rows }">
         <div
           v-for="(position, slot) in positions"
           :key="slot"
@@ -90,6 +98,15 @@
             aria-hidden="true"
           >{{ captionOf(cardsResult[slot]) }}</div>
         </div>
+
+        <!-- 二选一：用户写的两个选择，放在牌阵空着的两角 -->
+        <div
+          v-for="(place, key) in spread.options"
+          :key="key"
+          class="option-note"
+          :style="{ '--x': place.x, '--y': place.y }"
+          :title="optionTexts[key]"
+        ><span class="option-key">{{ key }}</span>{{ optionTexts[key] }}</div>
       </div>
 
       <CardDeck
@@ -103,7 +120,7 @@
       />
 
       <button v-if="currentStep === 'pick'" @click="reveal" class="action-btn" :disabled="nextSlot >= 0 || flying.size > 0">
-        揭开这 {{ positions.length }} 张牌
+        {{ positions.length > 1 ? `揭开这 ${positions.length} 张牌` : '揭开这张牌' }}
       </button>
       <button v-else @click="goToChat" class="action-btn">
         开始解读
@@ -120,8 +137,9 @@ import { ref, reactive, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
 import { useCardPackStore } from '../store/cardPack'
-import { spreadLayouts } from '../data/spreadLayouts'
+import { defaultSpread } from '../data/spreads'
 import { tarotCardsList } from '../data/tarotCards'
+import BackLink from '../components/BackLink.vue'
 import CardDeck from '../components/CardDeck.vue'
 import CardPackPicker from '../components/CardPackPicker.vue'
 
@@ -137,13 +155,9 @@ function shuffleCards(array) {
 const router = useRouter()
 const sessionStore = useSessionStore()
 const currentStep = ref('guide')
-const selectedSpread = ref(sessionStore.selectedSpread || { id: 'three-card', name: '三张牌解析法', cardCount: 3 })
-const { alias, positions } = spreadLayouts[selectedSpread.value.id]
-const spreadTitle = alias ? `${selectedSpread.value.name} · ${alias}` : selectedSpread.value.name
-const boardSize = {
-  '--cols': Math.max(...positions.map(p => p.x)) + 1,
-  '--rows': Math.max(...positions.map(p => p.y)) + 1
-}
+const spread = sessionStore.selectedSpread ?? defaultSpread
+const { positions } = spread
+const optionTexts = { A: sessionStore.optionA, B: sessionStore.optionB }
 
 // 牌背和牌的高宽比跟着选中的牌包走，样式里到处用
 const cardPackStore = useCardPackStore()
@@ -344,7 +358,7 @@ function goToChat() {
 }
 
 .action-btn:disabled {
-  opacity: 0.35;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -371,6 +385,25 @@ function goToChat() {
   letter-spacing: 0.08em;
   margin-bottom: 0.8rem;
   color: var(--gold);
+}
+
+.guide-back { display: flex; }
+
+.guide-options {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 0.8rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: -1rem auto 1.5rem;
+  font-size: 0.95rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.guide-options dt {
+  color: var(--gold);
+  font-weight: 600;
 }
 
 .guide-tip {
@@ -447,6 +480,13 @@ function goToChat() {
 }
 
 .pick .table-pack { right: 1rem; }
+
+.table-back {
+  position: absolute;
+  top: 0;
+  left: 0.5rem;
+  z-index: 2;
+}
 
 /* 洗牌动画 */
 .shuffle-animation {
@@ -664,9 +704,31 @@ function goToChat() {
 .slot-label {
   height: 22px;
   line-height: 22px;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   white-space: nowrap;
   color: var(--text-secondary);
+}
+
+.option-note {
+  position: absolute;
+  left: calc(var(--cell-w) * var(--x));
+  top: calc(var(--cell-h) * var(--y));
+  width: var(--cell-w);
+  max-height: 5.4em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.option-key {
+  margin-right: 0.35em;
+  color: var(--gold);
+  font-weight: 600;
 }
 
 .slot.next .slot-label { color: var(--gold-light); }
@@ -793,14 +855,14 @@ function goToChat() {
 
 .card-position {
   font-family: var(--font-display);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   margin-top: 0.5rem;
   letter-spacing: 0.15em;
   color: var(--gold);
 }
 
 .card-position.reversed {
-  color: var(--accent-purple);
+  color: #a98bfa;
 }
 
 /* 系统设了“减少动态效果” */

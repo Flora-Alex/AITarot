@@ -25,7 +25,7 @@
   /* 金色系 */
   --gold: #d4a853;
   --gold-light: #e8c97a;
-  --gold-dim: #a07d3a;
+  --gold-dim: #b8924a;
   --gold-glow: rgba(212, 168, 83, 0.15);
 
   /* 羊皮纸色系 */
@@ -40,8 +40,8 @@
 
   /* 文字 */
   --text-primary: #e8dfd0;
-  --text-secondary: rgba(232, 223, 208, 0.6);
-  --text-muted: rgba(232, 223, 208, 0.35);
+  --text-secondary: rgba(232, 223, 208, 0.78);
+  --text-muted: rgba(232, 223, 208, 0.6);
 
   /* 字体 */
   --font-display: 'Cinzel', 'Noto Serif SC', serif;
@@ -60,6 +60,12 @@ body {
 
 #app {
   min-height: 100vh;
+}
+
+/* 键盘焦点：全站统一用金色 */
+:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 3px;
 }
 
 /* 自定义滚动条 */

@@ -6,7 +6,7 @@
 
 1. **进入**：在首页点击「开始占卜」。
 2. **输入问题**：自己填写（5～200 字），或从分类灵感中选一个。
-3. **选择牌阵**：三张牌解析法，或爱情大十字。
+3. **选择牌阵**：五个牌阵里选一个，页面上写着各自适合问什么。二选一要先写下 A 和 B 两个选择。可以退回去改问题，填过的还在。
 4. **抽牌**：洗牌后，22 张大阿卡纳牌背朝上排成一排，自己从中挑够牌阵要的张数，挑错了可以放回，确认后依次翻开。牌的顺序和正逆位在洗牌时随机决定。这一页可以换牌面的风格，选择记在浏览器里。
 5. **查看解读**：后端流式返回，页面按开场白、牌面解读、整体分析、指引与建议、结束语分段逐字显示。
 6. **继续追问**：在解读下方继续提问，前端每次把问题、牌阵、牌面和之前的对话一起发给后端。后端不保存占卜数据，刷新页面后对话不保留。
@@ -15,7 +15,10 @@
 
 | 牌阵 | 标识 | 张数 | 牌位 |
 | --- | --- | --- | --- |
-| 三张牌解析法 | `three-card` | 3 | 过去、现在、未来 |
+| 单张主题 | `single` | 1 | 主题 |
+| 三张牌 · 时间之流 | `three-card` | 3 | 过去、现在、未来 |
+| 三张牌 · 现状、阻碍、建议 | `situation-obstacle-advice` | 3 | 现状、阻碍、建议 |
+| 二选一 | `two-choice` | 5 | 当前处境、A 的近期、A 的长远、B 的近期、B 的长远 |
 | 爱情大十字 | `love-cross` | 5 | 自己的心情、对方的态度、彼此现在的状况、周遭的环境、关系的结果 |
 
 ## 快速开始
@@ -157,18 +160,19 @@ AITarot/
 │       │       └── LocalCliService.java     # 调用本机的 AI 命令行
 │       └── resources/application.yml
 ├── frontend/
-│   ├── pics/                                # 部分小阿卡纳图片，页面暂未使用
 │   ├── src/
 │   │   ├── api/index.js                     # 接口封装
 │   │   ├── router/index.js
 │   │   ├── store/session.js                 # 占卜流程状态
 │   │   ├── store/cardPack.js                # 选中的牌包
-│   │   ├── data/spreadLayouts.js            # 每个牌阵的牌位：名字和摆放位置
+│   │   ├── data/spreads.js                  # 牌阵清单：说明、牌位的名字和摆放位置
 │   │   ├── data/tarotCards.js               # 牌库
 │   │   ├── data/cardPacks.js                # 牌包清单
 │   │   ├── assets/card-packs/               # 各牌包的图，一套一个文件夹
 │   │   ├── components/CardDeck.vue          # 可以挑选的一排牌
 │   │   ├── components/CardPackPicker.vue    # 选择牌包
+│   │   ├── components/SpreadPreview.vue     # 牌阵摆法的缩小图
+│   │   ├── components/BackLink.vue          # 返回上一步
 │   │   └── views/
 │   │       ├── home.vue                     # 首页
 │   │       ├── QuestionInput.vue            # 输入问题

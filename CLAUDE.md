@@ -44,16 +44,18 @@ frontend/src/
 ├── api/index.js                     # 后端 API 封装（fetch）
 ├── store/session.js                 # Pinia 状态管理
 ├── router/index.js                  # 路由定义
-├── data/spreadLayouts.js            # 每个牌阵的牌位（名字、坐标），挑牌张数也从这里取
+├── data/spreads.js                  # 牌阵清单（说明、牌位的名字和坐标），张数也从这里算
 ├── data/tarotCards.js               # 牌库，id 也是牌面图的文件名
 ├── data/cardPacks.js                # 牌包清单；图在 assets/card-packs/<id>/，加法见 README
 ├── store/cardPack.js                # 选中的牌包，记在 localStorage
 ├── components/CardDeck.vue          # 可以挑选的一排牌（放大、滚动）
 ├── components/CardPackPicker.vue    # 选择牌包
+├── components/SpreadPreview.vue     # 牌阵摆法的缩小图
+├── components/BackLink.vue          # 返回上一步
 └── views/                           # 页面组件（统一 PascalCase）
     ├── Home.vue                     # 首页
     ├── QuestionInput.vue            # 问题输入（6大分类18子类预设）
-    ├── SpreadSelect.vue             # 牌阵选择（三张牌/爱情大十字）
+    ├── SpreadSelect.vue             # 牌阵选择（五个牌阵，二选一在这里填 A、B）
     ├── DrawResult.vue               # 洗牌、挑牌+结果（22张大阿卡纳）
     └── Chat.vue                     # AI 对话（SSE 流式）
 ```
@@ -104,4 +106,4 @@ cd frontend && npm install && npm run dev  # 端口 5173，/api 代理到 8081
 
 ## 已知问题
 
-- 前端只硬编码了 22 张大阿卡纳牌，`pics/` 中的小阿卡纳图片未使用
+- 前端只硬编码了 22 张大阿卡纳牌

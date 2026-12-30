@@ -7,63 +7,71 @@
 
     <div class="question-card">
       <h1 class="title">塔罗占卜</h1>
-      <p class="subtitle">输入您的问题，让塔罗师为您解读命运</p>
+      <p class="subtitle">写下你的问题，选好牌阵，读完还可以接着问</p>
 
       <div class="input-section">
         <textarea
           v-model="userQuestion"
-          placeholder="请输入您想要解答的问题..."
+          placeholder="你想问什么？写得具体一点，解读会更贴近你的情况"
+          aria-label="你的问题"
+          aria-describedby="question-hint"
           maxlength="200"
           class="question-textarea"
         ></textarea>
         <div class="input-footer">
-          <span class="char-count">{{ userQuestion.length }}/200</span>
-          <button @click="handleContinue" class="continue-btn" :disabled="userQuestion.length < 5">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M5 12h14M12 5l7 7-7 7"/>
-            </svg>
+          <span class="char-count">
+            {{ question.length }}/200
+            <span id="question-hint" class="char-hint" role="status">{{ missingChars > 0 ? `至少 ${MIN_LENGTH} 个字，还差 ${missingChars} 个` : '' }}</span>
+          </span>
+          <button type="button" @click="handleContinue" class="continue-btn" :disabled="missingChars > 0">
+            下一步 · 选牌阵
           </button>
         </div>
       </div>
 
       <div class="inspiration-section">
-        <h3 class="inspiration-title">✦ 问题灵感</h3>
+        <h2 class="inspiration-title">✦ 问题灵感</h2>
 
         <div class="category-tags">
-          <div
+          <button
             v-for="category in categories"
             :key="category.id"
+            type="button"
             class="category-tag"
             :class="{ active: currentCategory === category.id }"
-            @click="currentCategory = category.id"
+            :aria-pressed="currentCategory === category.id"
+            @click="selectCategory(category.id)"
           >
-            <span class="tag-icon">{{ category.icon }}</span>
+            <svg class="tag-icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="category.icon" /></svg>
             <span class="tag-name">{{ category.name }}</span>
-          </div>
+          </button>
         </div>
 
         <div v-if="currentCategory" class="sub-tags">
-          <div
+          <button
             v-for="subTag in getCurrentSubTags"
             :key="subTag"
+            type="button"
             class="sub-tag"
             :class="{ active: currentSubTag === subTag }"
+            :aria-pressed="currentSubTag === subTag"
             @click="currentSubTag = subTag"
           >
             {{ subTag }}
-          </div>
+          </button>
         </div>
 
         <div v-if="currentCategory" class="question-list">
-          <div
-            v-for="(question, index) in getQuestionList"
+          <button
+            v-for="(sample, index) in getQuestionList"
             :key="index"
+            type="button"
             class="question-item"
-            @click="selectQuestion(question)"
+            @click="userQuestion = sample"
           >
-            <span class="question-icon">✧</span>
-            <span class="question-text">{{ question }}</span>
-          </div>
+            <span class="question-icon" aria-hidden="true">✧</span>
+            <span class="question-text">{{ sample }}</span>
+          </button>
         </div>
       </div>
     </div>
@@ -77,17 +85,22 @@ import { useSessionStore } from '../store/session'
 
 const router = useRouter()
 const sessionStore = useSessionStore()
-const userQuestion = ref('')
+const MIN_LENGTH = 5
+// 从选牌阵页退回来时，之前写的还在
+const userQuestion = ref(sessionStore.question)
+const question = computed(() => userQuestion.value.trim())
+const missingChars = computed(() => MIN_LENGTH - question.value.length)
 const currentCategory = ref('love')
 const currentSubTag = ref('现有关系')
 
+// icon 是 24×24 的线条图
 const categories = [
-  { id: 'love', name: '爱情类', icon: '❤️' },
-  { id: 'career', name: '事业类', icon: '🏢' },
-  { id: 'wealth', name: '财富类', icon: '🎃' },
-  { id: 'relationships', name: '人际关系类', icon: '👥' },
-  { id: 'growth', name: '个人成长类', icon: '⭐' },
-  { id: 'pastlife', name: '前世今生类', icon: '∞' }
+  { id: 'love', name: '爱情类', icon: 'M12 20C7 16.5 4 13.3 4 9.6A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 8 2c0 3.7-3 6.9-8 10.4Z' },
+  { id: 'career', name: '事业类', icon: 'M4 8.5h16V19H4ZM9 8.5V5.5h6v3M4 13h6.5M13.5 13H20M10.5 11.7h3v2.8h-3Z' },
+  { id: 'wealth', name: '财富类', icon: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16ZM12 8.4l3.6 3.6-3.6 3.6L8.4 12Z' },
+  { id: 'relationships', name: '人际关系类', icon: 'M9 11.2a3 3 0 1 0 0-6a3 3 0 0 0 0 6ZM3.5 19c0-3.2 2.4-5.4 5.5-5.4s5.5 2.2 5.5 5.4M15.6 5.5a3 3 0 0 1 0 5.5M17.3 14c2 .7 3.2 2.6 3.2 5' },
+  { id: 'growth', name: '个人成长类', icon: 'M12 20v-9M12 13c0-3.6-2.6-6-7-6c0 4 2.8 6 7 6ZM12 10.5c0-3.4 2.4-5.7 6.5-5.7c0 3.9-2.5 5.7-6.5 5.7Z' },
+  { id: 'pastlife', name: '前世今生类', icon: 'M12 12C10.2 9.3 8.6 8 6.8 8a4 4 0 0 0 0 8c1.8 0 3.4-1.3 5.2-4ZM12 12c1.8 2.7 3.4 4 5.2 4a4 4 0 0 0 0-8c-1.8 0-3.4 1.3-5.2 4Z' }
 ]
 
 const subTags = {
@@ -206,13 +219,14 @@ const getQuestionList = computed(() => {
   return questionSamples[currentCategory.value]?.[currentSubTag.value] || []
 })
 
-function selectQuestion(question) {
-  userQuestion.value = question
+function selectCategory(id) {
+  currentCategory.value = id
+  currentSubTag.value = subTags[id][0]
 }
 
 function handleContinue() {
-  if (userQuestion.value.length < 5) return
-  sessionStore.setQuestion(userQuestion.value)
+  if (missingChars.value > 0) return
+  sessionStore.setQuestion(question.value)
   router.push('/spread-select')
 }
 </script>
@@ -305,6 +319,15 @@ function handleContinue() {
   border-radius: 12px;
   padding: 1.5rem;
   margin-bottom: 1.5rem;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.input-section:focus-within { border-color: var(--gold-dim); }
+
+/* 输入框自己不画边，选中时亮外面这一圈 */
+.input-section:has(.question-textarea:focus) {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
 }
 
 .question-textarea {
@@ -329,6 +352,8 @@ function handleContinue() {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
   margin-top: 1rem;
 }
 
@@ -339,18 +364,24 @@ function handleContinue() {
   letter-spacing: 0.05em;
 }
 
+.char-hint {
+  margin-left: 0.6rem;
+  color: var(--gold);
+  font-family: var(--font-body);
+}
+
 .continue-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 1.4rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
   background: transparent;
   border: 1px solid var(--gold-dim);
   color: var(--gold);
   cursor: pointer;
   transition: all 0.3s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .continue-btn:hover:not(:disabled) {
@@ -360,7 +391,7 @@ function handleContinue() {
 }
 
 .continue-btn:disabled {
-  opacity: 0.3;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -412,25 +443,34 @@ function handleContinue() {
 }
 
 .tag-icon {
-  font-size: 0.9rem;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tag-name {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-family: var(--font-body);
 }
 
 .sub-tags {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 1.2rem;
 }
 
 .sub-tag {
-  padding: 0.3rem 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border: none;
   border-radius: 6px;
-  color: var(--text-muted);
-  font-size: 0.78rem;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
   font-family: var(--font-body);
   cursor: pointer;
   transition: all 0.3s;
@@ -438,7 +478,7 @@ function handleContinue() {
 
 .sub-tag:hover {
   background: rgba(255, 255, 255, 0.04);
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .sub-tag.active {
@@ -463,6 +503,7 @@ function handleContinue() {
   cursor: pointer;
   transition: all 0.3s;
   border: 1px solid transparent;
+  text-align: left;
 }
 
 .question-item:hover {
