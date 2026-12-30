@@ -24,10 +24,6 @@ export const useSessionStore = defineStore('session', () => {
     selectedCards.value = cards
   }
 
-  const addMessage = (message) => {
-    messages.value.push(message)
-  }
-
   const clearMessages = () => {
     messages.value = []
   }
@@ -42,7 +38,6 @@ export const useSessionStore = defineStore('session', () => {
     setQuestion,
     setSelectedSpread,
     setSelectedCards,
-    addMessage,
     clearMessages
   }
 })

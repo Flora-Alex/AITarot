@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-基于 Spring AI + DeepSeek + Vue 3 的 AI 塔罗牌占卜系统。用户通过"输入问题 → 选择牌阵 → 自动抽牌 → AI 解读 → 多轮对话"的流程进行占卜。强调仪式感和深度 AI 交互。
+基于 Spring AI + DeepSeek + Vue 3 的 AI 塔罗牌占卜系统。用户通过"输入问题 → 选择牌阵 → 从一排牌里挑牌 → AI 解读 → 多轮对话"的流程进行占卜。强调仪式感和深度 AI 交互。
 
 ## 技术栈
 
@@ -44,11 +44,13 @@ frontend/src/
 ├── api/index.js                     # 后端 API 封装（fetch）
 ├── store/session.js                 # Pinia 状态管理
 ├── router/index.js                  # 路由定义
+├── data/spreadLayouts.js            # 每个牌阵的牌位（名字、坐标），挑牌张数也从这里取
+├── components/CardDeck.vue          # 可以挑选的一排牌（放大、滚动）
 └── views/                           # 页面组件（统一 PascalCase）
     ├── Home.vue                     # 首页
     ├── QuestionInput.vue            # 问题输入（6大分类18子类预设）
     ├── SpreadSelect.vue             # 牌阵选择（三张牌/爱情大十字）
-    ├── DrawResult.vue               # 抽牌动画+结果（22张大阿卡纳）
+    ├── DrawResult.vue               # 洗牌、挑牌+结果（22张大阿卡纳）
     └── Chat.vue                     # AI 对话（SSE 流式）
 ```
 

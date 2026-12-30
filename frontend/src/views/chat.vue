@@ -171,13 +171,15 @@ watch(() => sessionStore.messages, scrollToBottom, { deep: true })
 const sendMessage = async () => {
   if (!inputMessage.value.trim() || isLoading.value) return
 
+  // 记住这次占卜的对话：等回复时如果重新抽了牌，对话会换成新的，迟到的回复不能混进去
+  const messages = sessionStore.messages
   // 之前的聊天记录（不含这次的新消息），段落标题拼回正文
-  const history = sessionStore.messages.map(msg => ({
+  const history = messages.map(msg => ({
     role: msg.role,
     content: msg.sectionTitle ? `【${msg.sectionTitle}】${msg.content}` : msg.content
   }))
   const userMsg = { role: 'user', content: inputMessage.value }
-  sessionStore.addMessage(userMsg)
+  messages.push(userMsg)
   const message = inputMessage.value
   inputMessage.value = ''
   isLoading.value = true
@@ -205,7 +207,7 @@ const sendMessage = async () => {
 
     if (sections.length === 0) {
       const msgObj = { role: 'assistant', content: '', _typing: true }
-      sessionStore.addMessage(msgObj)
+      messages.push(msgObj)
       await typewriter(msgObj, fullContent)
     } else {
       for (let i = 0; i < sections.length; i++) {
@@ -219,7 +221,7 @@ const sendMessage = async () => {
           sectionType: section.type,
           _typing: true
         }
-        sessionStore.addMessage(msgObj)
+        messages.push(msgObj)
         await typewriter(msgObj, section.content)
       }
     }
@@ -227,7 +229,7 @@ const sendMessage = async () => {
     console.error('发送消息失败:', error)
     let errorMsg = '发送消息失败。'
     if (error.message) errorMsg += ` (${error.message})`
-    sessionStore.addMessage({ role: 'assistant', content: errorMsg, _typing: false })
+    messages.push({ role: 'assistant', content: errorMsg, _typing: false })
   } finally {
     isLoading.value = false
   }
@@ -235,6 +237,8 @@ const sendMessage = async () => {
 
 const submitReading = async () => {
   isLoading.value = true
+  // 同上，等解读时如果重新抽了牌，这次的解读就不再显示
+  const messages = sessionStore.messages
 
   try {
     const requestData = {
@@ -259,7 +263,7 @@ const submitReading = async () => {
 
     if (sections.length === 0) {
       const msgObj = { role: 'assistant', content: '', _typing: true }
-      sessionStore.addMessage(msgObj)
+      messages.push(msgObj)
       await typewriter(msgObj, fullContent)
     } else {
       for (let i = 0; i < sections.length; i++) {
@@ -273,7 +277,7 @@ const submitReading = async () => {
           sectionType: section.type,
           _typing: true
         }
-        sessionStore.addMessage(msgObj)
+        messages.push(msgObj)
         await typewriter(msgObj, section.content)
       }
     }
@@ -287,7 +291,7 @@ const submitReading = async () => {
     } else {
       errorMsg += ` ${error.message}`
     }
-    sessionStore.addMessage({ role: 'assistant', content: errorMsg, _typing: false })
+    messages.push({ role: 'assistant', content: errorMsg, _typing: false })
   } finally {
     isLoading.value = false
   }

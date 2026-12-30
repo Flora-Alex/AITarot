@@ -7,104 +7,100 @@
 
     <!-- 指引页面 -->
     <div v-if="currentStep === 'guide'" class="guide-container">
-      <h1 class="spread-title">Flora 塔罗 — <span class="highlight">{{ selectedSpread.id === 'three-card' ? '无牌阵三张' : '爱情十字牌阵' }}</span></h1>
+      <h1 class="spread-title">{{ spreadTitle }}</h1>
+      <p class="guide-tip">专注你的问题，保持静心，依次为这 {{ positions.length }} 个位置选牌</p>
 
       <div class="guide-list">
-        <div v-for="(item, i) in getGuideItems" :key="i" class="guide-item">
+        <div v-for="(position, i) in positions" :key="i" class="guide-item">
           <div class="guide-number">{{ i + 1 }}</div>
           <div class="guide-text">
-            <span class="guide-title">{{ item.title }}</span>
-            <span class="guide-hint">请专注问题，并保持静心</span>
+            <span class="guide-title">{{ position.name }}</span>
+            <span class="guide-hint">{{ position.hint }}</span>
           </div>
         </div>
       </div>
 
-      <button @click="handleStartDraw" class="action-btn">
-        开始抽牌
+      <button @click="handleShuffle" class="action-btn">
+        开始洗牌
       </button>
     </div>
 
     <!-- 洗牌动画 -->
     <div v-else-if="currentStep === 'shuffle'" class="shuffle-animation">
       <div class="shuffle-container">
-        <div v-for="i in 12" :key="i" class="shuffle-card">
-          ✦
-        </div>
+        <div v-for="i in 12" :key="i" class="shuffle-card"></div>
       </div>
       <h2 class="shuffle-text">命运正在交织...</h2>
     </div>
 
-    <!-- 结果展示 -->
-    <div v-else class="result-container">
-      <h1 class="spread-name">{{ selectedSpread.name }}</h1>
+    <!-- 挑牌和结果共用一个牌阵：先扣着放进牌位，确认后原地翻开 -->
+    <div v-else class="table" :class="currentStep">
+      <h1 v-if="currentStep === 'result'" class="spread-name">{{ spreadTitle }}</h1>
+      <div v-else ref="statusEl" class="pick-status" role="status">
+        <p class="pick-count">已选 {{ pickedCount }}/{{ positions.length }}<template v-if="nextSlot >= 0">，还差 {{ positions.length - pickedCount }} 张</template></p>
+        <p class="pick-next">
+          <template v-if="nextSlot >= 0">下一张代表「{{ positions[nextSlot].name }}」</template>
+          <template v-else>想换的话，点已选的牌放回去</template>
+        </p>
+      </div>
 
-      <div class="spread-layout">
-        <div v-if="selectedSpread.id === 'three-card'" class="three-card-layout">
-          <div v-for="(card, i) in cardsResult" :key="i" class="card-item">
-            <div class="card-label">位置 {{ i + 1 }}</div>
-            <div class="card-display">
-              <span class="card-name">{{ card.nameCn }}</span>
-              <span class="card-position" :class="{ reversed: !card.upright }">{{ card.upright ? '正位' : '逆位' }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div v-else class="cross-layout">
-          <div class="card-item top">
-            <div class="card-label">位置 3</div>
-            <div class="card-display" v-if="cardsResult[2]">
-              <span class="card-name">{{ cardsResult[2].nameCn }}</span>
-              <span class="card-position" :class="{ reversed: !cardsResult[2].upright }">{{ cardsResult[2].upright ? '正位' : '逆位' }}</span>
-            </div>
-          </div>
-
-          <div class="cross-middle">
-            <div class="card-item left">
-              <div class="card-label">位置 1</div>
-              <div class="card-display" v-if="cardsResult[0]">
-                <span class="card-name">{{ cardsResult[0].nameCn }}</span>
-                <span class="card-position" :class="{ reversed: !cardsResult[0].upright }">{{ cardsResult[0].upright ? '正位' : '逆位' }}</span>
+      <div ref="boardEl" class="board" :style="boardSize">
+        <div
+          v-for="(position, slot) in positions"
+          :key="slot"
+          class="slot"
+          :class="{ next: slot === nextSlot }"
+          :style="{ '--x': position.x, '--y': position.y, '--order': slot }"
+        >
+          <div class="slot-frame">
+            <span v-if="picked[slot] === null" class="slot-number">{{ slot + 1 }}</span>
+            <div v-else class="slot-card" :class="{ flying: flying.has(picked[slot]) }">
+              <div class="card-face card-back"></div>
+              <div v-if="currentStep === 'result'" class="card-face card-front">
+                <span class="card-name">{{ cardsResult[slot].nameCn }}</span>
+                <span class="card-position" :class="{ reversed: !cardsResult[slot].upright }">{{ cardsResult[slot].upright ? '正位' : '逆位' }}</span>
               </div>
             </div>
-
-            <div class="card-item center">
-              <div class="card-label">位置 4</div>
-              <div class="card-display" v-if="cardsResult[3]">
-                <span class="card-name">{{ cardsResult[3].nameCn }}</span>
-                <span class="card-position" :class="{ reversed: !cardsResult[3].upright }">{{ cardsResult[3].upright ? '正位' : '逆位' }}</span>
-              </div>
-            </div>
-
-            <div class="card-item right">
-              <div class="card-label">位置 2</div>
-              <div class="card-display" v-if="cardsResult[1]">
-                <span class="card-name">{{ cardsResult[1].nameCn }}</span>
-                <span class="card-position" :class="{ reversed: !cardsResult[1].upright }">{{ cardsResult[1].upright ? '正位' : '逆位' }}</span>
-              </div>
-            </div>
+            <button
+              v-if="currentStep === 'pick' && picked[slot] !== null"
+              type="button"
+              class="slot-undo"
+              :aria-label="`把「${position.name}」这张放回去`"
+              @click="putBack(slot)"
+            ><span class="slot-undo-mark">×</span></button>
           </div>
-
-          <div class="card-item bottom">
-            <div class="card-label">位置 5</div>
-            <div class="card-display" v-if="cardsResult[4]">
-              <span class="card-name">{{ cardsResult[4].nameCn }}</span>
-              <span class="card-position" :class="{ reversed: !cardsResult[4].upright }">{{ cardsResult[4].upright ? '正位' : '逆位' }}</span>
-            </div>
-          </div>
+          <div class="slot-label">{{ position.name }}</div>
         </div>
       </div>
 
-      <button @click="goToChat" class="action-btn">
+      <CardDeck
+        v-if="currentStep === 'pick'"
+        ref="deckRef"
+        :total="deck.length"
+        :away="away"
+        :dim="nextSlot < 0"
+        @pick="pickCard"
+      />
+
+      <button v-if="currentStep === 'pick'" @click="reveal" class="action-btn" :disabled="nextSlot >= 0 || flying.size > 0">
+        揭开这 {{ positions.length }} 张牌
+      </button>
+      <button v-else @click="goToChat" class="action-btn">
         开始解读
       </button>
     </div>
+
+    <!-- 正在飞的牌 -->
+    <div ref="flightLayer" class="flight-layer"></div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, reactive, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
+import { spreadLayouts } from '../data/spreadLayouts'
+import CardDeck from '../components/CardDeck.vue'
 
 const tarotCardsList = [
   { id: 'fool', name: 'Fool', nameCn: '愚者' },
@@ -143,41 +139,113 @@ function shuffleCards(array) {
 const router = useRouter()
 const sessionStore = useSessionStore()
 const currentStep = ref('guide')
-const cardsResult = ref([])
 const selectedSpread = ref(sessionStore.selectedSpread || { id: 'three-card', name: '三张牌解析法', cardCount: 3 })
+const { alias, positions } = spreadLayouts[selectedSpread.value.id]
+const spreadTitle = alias ? `${selectedSpread.value.name} · ${alias}` : selectedSpread.value.name
+const boardSize = {
+  '--cols': Math.max(...positions.map(p => p.x)) + 1,
+  '--rows': Math.max(...positions.map(p => p.y)) + 1
+}
 
-const getGuideItems = computed(() => {
-  if (selectedSpread.value.id === 'three-card') {
-    return [
-      { title: '万用牌阵第一张' },
-      { title: '万用牌阵第二张' },
-      { title: '万用牌阵第三张' }
-    ]
-  } else {
-    return [
-      { title: '自己目前的心情及想法' },
-      { title: '对方现在的心理及态度' },
-      { title: '彼此现在的状况' },
-      { title: '目前周遭的环境情况' },
-      { title: '彼此关系最后的结果' }
-    ]
-  }
-})
+const deck = ref([]) // 洗好的牌，顺序和正逆位在挑之前就定了
+const picked = ref(positions.map(() => null)) // 每个牌位放了 deck 里的第几张
+const flying = reactive(new Set()) // 正在飞的是 deck 里的第几张
+const cardsResult = ref([])
 
-async function handleStartDraw() {
+const nextSlot = computed(() => picked.value.indexOf(null))
+const pickedCount = computed(() => picked.value.filter(i => i !== null).length)
+const away = computed(() => new Set([...picked.value.filter(i => i !== null), ...flying]))
+
+const statusEl = ref(null)
+const boardEl = ref(null)
+const deckRef = ref(null)
+const flightLayer = ref(null)
+
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+async function handleShuffle() {
   currentStep.value = 'shuffle'
-  await new Promise(resolve => setTimeout(resolve, 2500))
+  await new Promise(resolve => setTimeout(resolve, 2000))
 
-  const shuffled = shuffleCards(tarotCardsList)
-  const selected = shuffled.slice(0, selectedSpread.value.cardCount)
-  const final = selected.map(card => ({
+  deck.value = shuffleCards(tarotCardsList).map(card => ({
     ...card,
     upright: Math.random() > 0.5
   }))
+  currentStep.value = 'pick'
+}
 
+const slotRect = (slot) => boardEl.value.children[slot].querySelector('.slot-frame').getBoundingClientRect()
+
+function pickCard(index, from) {
+  const slot = nextSlot.value
+  if (slot < 0) {
+    // 已经挑够了，晃一下上面的提示
+    statusEl.value.animate(
+      { transform: ['none', 'translateX(-6px)', 'translateX(6px)', 'translateX(-3px)', 'none'] },
+      { duration: calm ? 0 : 320 }
+    )
+    return
+  }
+  picked.value[slot] = index
+  fly(index, from, slotRect(slot))
+}
+
+function putBack(slot) {
+  const index = picked.value[slot]
+  picked.value[slot] = null
+  fly(index, slotRect(slot), deckRef.value.landingRect(index))
+}
+
+const flights = new Map()
+
+// 让一张牌背从 from 飞到 to，飞的时候两头都不显示这张牌
+function fly(index, from, to) {
+  if (calm) return
+  // 还没飞到又被叫回去，就从现在的位置折返
+  const previous = flights.get(index)
+  if (previous) {
+    from = previous.getBoundingClientRect()
+    previous.remove()
+  }
+  const el = document.createElement('div')
+  el.className = 'flying-card'
+  Object.assign(el.style, {
+    left: `${to.left}px`,
+    top: `${to.top}px`,
+    width: `${to.width}px`,
+    height: `${to.height}px`
+  })
+  flightLayer.value.append(el)
+  flights.set(index, el)
+  flying.add(index)
+
+  const start = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`
+  el.animate({ transform: [start, 'none'] }, { duration: 520, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' }).onfinish = () => {
+    if (flights.get(index) !== el) return
+    el.remove()
+    flights.delete(index)
+    flying.delete(index)
+  }
+}
+
+async function reveal() {
+  const final = picked.value.map(index => deck.value[index])
   cardsResult.value = final
   sessionStore.setSelectedCards(final)
+  // 换了一组牌，上一组的对话就作废，解读页会重新请求
+  sessionStore.clearMessages()
+
+  const before = boardEl.value.getBoundingClientRect()
   currentStep.value = 'result'
+  await nextTick()
+  if (calm) return
+  // 牌阵从挑牌时的大小和位置，平滑地变成结果的大小和位置
+  const after = boardEl.value.getBoundingClientRect()
+  const dx = before.left + before.width / 2 - (after.left + after.width / 2)
+  boardEl.value.animate(
+    { transform: [`translate(${dx}px, ${before.top - after.top}px) scale(${before.width / after.width})`, 'none'] },
+    { duration: 600, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' }
+  )
 }
 
 function goToChat() {
@@ -187,6 +255,7 @@ function goToChat() {
 
 <style scoped>
 .draw-result {
+  --card-w: clamp(64px, min(7.5vw, 11.5vh), 104px);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -255,7 +324,12 @@ function goToChat() {
   z-index: 1;
 }
 
-.action-btn:hover {
+.action-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.action-btn:hover:not(:disabled) {
   border-color: var(--gold);
   background: rgba(212, 168, 83, 0.08);
   box-shadow: 0 0 25px rgba(212, 168, 83, 0.12);
@@ -276,12 +350,14 @@ function goToChat() {
   font-size: 2rem;
   font-weight: 600;
   letter-spacing: 0.08em;
-  margin-bottom: 2rem;
-  color: var(--text-primary);
+  margin-bottom: 0.8rem;
+  color: var(--gold);
 }
 
-.highlight {
-  color: var(--gold);
+.guide-tip {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin-bottom: 2rem;
 }
 
 .guide-list {
@@ -352,6 +428,7 @@ function goToChat() {
 .shuffle-container {
   position: relative;
   width: 400px;
+  max-width: 100%;
   height: 300px;
   margin-bottom: 2rem;
   display: flex;
@@ -363,14 +440,8 @@ function goToChat() {
   position: absolute;
   width: 65px;
   height: 98px;
-  background: linear-gradient(145deg, rgba(37, 43, 69, 0.9), rgba(26, 31, 53, 0.95));
-  border: 1px solid rgba(212, 168, 83, 0.2);
-  border-radius: 8px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 1.3rem;
-  color: var(--gold);
+  background: url('../assets/card-back.svg') center / 100% 100%;
+  border-radius: 6.5% / 4.33%;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
@@ -444,14 +515,42 @@ function goToChat() {
   font-weight: 400;
 }
 
-/* 结果展示 */
-.result-container {
-  text-align: center;
+/* 挑牌和结果 */
+.table {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   position: relative;
   z-index: 1;
 }
 
+.table.pick {
+  gap: 12px;
+  /* 这一排牌要占满整个宽度，抵掉页面的内边距 */
+  width: calc(100% + 4rem);
+  margin: -1rem -2rem;
+}
+
+.pick-status {
+  text-align: center;
+}
+
+.pick-count {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.pick-next {
+  margin-top: 0.2rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
 .spread-name {
+  text-align: center;
   font-family: var(--font-display);
   font-size: 1.8rem;
   font-weight: 600;
@@ -463,61 +562,162 @@ function goToChat() {
   background-clip: text;
 }
 
-.spread-layout {
-  margin-bottom: 2.5rem;
+/* 牌阵：每个牌位按自己的 --x、--y 摆，大小按列数、行数和窗口算 */
+.board {
+  --max-cell-w: calc((100vw - 2rem) / var(--cols));
+  --slot-h: calc(var(--slot-w) * 1.5);
+  --cell-w: min(var(--max-cell-w), max(var(--slot-w) + 16px, 92px));
+  --cell-h: calc(var(--slot-h) + 28px);
+  position: relative;
+  flex-shrink: 0;
+  width: calc(var(--cell-w) * var(--cols));
+  height: calc(var(--cell-h) * var(--rows));
+  transform-origin: 50% 0;
 }
 
-.three-card-layout {
+/* 挑牌时还要给下面那一排留地方：排高 2.4 个牌宽，加上文字、按钮和间距 */
+.pick .board {
+  --slot-w: min(
+    92px,
+    var(--max-cell-w) - 12px,
+    max(40px, ((100vh - var(--card-w) * 2.4 - 220px) / var(--rows) - 28px) / 1.5)
+  );
+}
+
+.result .board {
+  --slot-w: min(115px, var(--max-cell-w) - 12px);
+  margin-bottom: 2rem;
+}
+
+.slot {
+  position: absolute;
+  left: calc(var(--cell-w) * var(--x));
+  top: calc(var(--cell-h) * var(--y));
+  width: var(--cell-w);
   display: flex;
-  gap: 2rem;
+  flex-direction: column;
+  align-items: center;
+}
+
+.slot-frame {
+  position: relative;
+  width: var(--slot-w);
+  height: var(--slot-h);
+  border-radius: 6.5% / 4.33%;
+  box-shadow: inset 0 0 0 1px rgba(212, 168, 83, 0.25);
+  display: flex;
+  align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
+  perspective: 800px;
+  transition: box-shadow 0.4s;
 }
 
-.cross-layout {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
+.slot.next .slot-frame {
+  box-shadow: inset 0 0 0 1px var(--gold), 0 0 18px rgba(212, 168, 83, 0.25);
 }
 
-.cross-middle {
-  display: flex;
-  gap: 1.5rem;
-  align-items: center;
+.slot-number {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--gold-dim);
 }
 
-.card-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
+.slot.next .slot-number { color: var(--gold-light); }
+
+.slot-label {
+  height: 22px;
+  line-height: 22px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--text-secondary);
 }
 
-.card-label {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  font-family: var(--font-body);
-  letter-spacing: 0.1em;
+.slot.next .slot-label { color: var(--gold-light); }
+
+.slot-undo {
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.card-display {
-  width: 115px;
-  height: 170px;
-  background: linear-gradient(145deg, rgba(37, 43, 69, 0.9), rgba(26, 31, 53, 0.95));
-  border: 1px solid rgba(212, 168, 83, 0.2);
+.slot-undo:hover,
+.slot-undo:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--gold-light);
+}
+
+.slot-undo-mark {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  line-height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--gold-dim);
+  background: var(--midnight);
+  color: var(--gold-light);
+  font-size: 0.85rem;
+}
+
+.slot-card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.slot-card.flying { visibility: hidden; }
+
+/* 按牌位的顺序一张一张翻开 */
+.result .slot-card {
+  animation: flipOver 0.8s cubic-bezier(0.4, 0, 0.2, 1) calc(0.7s + var(--order) * 0.35s) both;
+}
+
+@keyframes flipOver {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(180deg); }
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.card-back,
+.flight-layer :deep(.flying-card) {
+  border-radius: 6.5% / 4.33%;
+  background: url('../assets/card-back.svg') center / 100% 100%;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+}
+
+.card-front {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, #252b45, #1a1f35);
+  border: 1px solid rgba(212, 168, 83, 0.35);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 0.8rem;
-  transition: border-color 0.3s, box-shadow 0.3s;
+  padding: 0.5rem;
 }
 
-.card-display:hover {
-  border-color: rgba(212, 168, 83, 0.35);
-  box-shadow: 0 0 20px rgba(212, 168, 83, 0.08);
+.flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.flight-layer :deep(.flying-card) {
+  position: absolute;
+  transform-origin: 0 0;
 }
 
 .card-name {
@@ -538,5 +738,15 @@ function goToChat() {
 
 .card-position.reversed {
   color: var(--accent-purple);
+}
+
+/* 系统设了“减少动态效果” */
+@media (prefers-reduced-motion: reduce) {
+  .shuffle-card,
+  .result .slot-card {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 </style>
