@@ -42,10 +42,13 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
+import { useSessionStore } from '../store/session'
 
 const router = useRouter()
+const sessionStore = useSessionStore()
 
 const startDivination = () => {
+  sessionStore.clearMessages()
   router.push('/question')
 }
 </script>
