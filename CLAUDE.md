@@ -109,7 +109,7 @@ cd frontend && npm install && npm run dev  # 端口 5173，/api 代理到 8081
 - AI：默认用 DeepSeek，密钥来自环境变量或 `backend/.env` 的 `DEEPSEEK_API_KEY`；`TAROT_AI_PROVIDER` 设为 `claude` 或 `codex` 时改用本机的命令行，不需要密钥
 - 后端默认只听 `127.0.0.1`，用 `SERVER_ADDRESS` 改；允许的跨域来源写在 `TAROT_CORS_ALLOWED_ORIGINS`，默认空
 - 本机命令行能读写文件、跑命令，改 `LocalCliService` 时保持：工具和会话保存关闭、空的临时文件夹、用户填的内容只走标准输入、环境变量只传必要的
-- 前端代理：`vite.config.js` 中 `/api` → `http://localhost:8081`
+- 前端代理：`vite.config.js` 中 `/api` → `http://127.0.0.1:8081`
 
 ## 已知问题
 
