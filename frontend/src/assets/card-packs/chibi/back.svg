@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 520" width="300" height="520" role="img" aria-label="牌背">
+<defs>
+<clipPath id="cbBackWin"><rect x="18" y="18" width="264" height="484" rx="20"/></clipPath>
+<path id="cbBackSp" d="M0,-10Q1.6,-1.6 10,0Q1.6,1.6 0,10Q-1.6,1.6 -10,0Q-1.6,-1.6 0,-10Z"/>
+<!-- 上半张；下半张是它绕中心转 180 度 -->
+<g id="cbBackHalf">
+<g fill="#FFF3DC"><use href="#cbBackSp" x="62" y="128"/><use href="#cbBackSp" x="238" y="128"/><circle cx="96" cy="112" r="2.5"/><circle cx="204" cy="112" r="2.5"/><circle cx="42" cy="168" r="2.5"/><circle cx="258" cy="168" r="2.5"/><circle cx="110" cy="44" r="2.5"/><circle cx="190" cy="44" r="2.5"/></g>
+<!-- 角上的云 -->
+<path d="M10,10H112Q108,34 88,36Q84,58 62,58Q58,82 38,82Q28,96 10,92Z" fill="#8F85DC"/><path d="M10,10H84Q80,26 66,26Q60,44 44,42Q40,62 24,60L10,64Z" fill="#DCD3FA"/>
+<path d="M290,10H188Q192,34 212,36Q216,58 238,58Q242,82 262,82Q272,96 290,92Z" fill="#8F85DC"/><path d="M290,10H216Q220,26 234,26Q240,44 256,42Q260,62 276,60L290,64Z" fill="#DCD3FA"/>
+<!-- 弯月 -->
+<path d="M124,58A32,32 0 1 0 176,58A27,27 0 0 1 124,58Z" fill="#FFD36B" stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round"/>
+<use href="#cbBackSp" x="150" y="56" fill="#FFF3DC"/>
+</g>
+<!-- 一只蜷着睡的猫：身子和头分开放，头要压在另一只的身上 -->
+<g id="cbBackBody" fill="none" stroke-linecap="round">
+<path d="M102,272A52,52 0 0 0 183,300" stroke="#3B2F63" stroke-width="43"/><path d="M102,272A52,52 0 0 0 183,300" stroke="#FFF3DC" stroke-width="36"/>
+<path d="M186,304Q160,322 130,300" stroke="#3B2F63" stroke-width="18"/><path d="M186,304Q160,322 130,300" stroke="#FFF3DC" stroke-width="11"/><path d="M142,307.200Q136,304.500 130,300" stroke="#B8A8EE" stroke-width="11"/><path d="M113,313L117.500,306.500M102,303.500L107.500,298M93.500,291.500L100,287.500" stroke="#B8A8EE" stroke-width="5"/>
+</g>
+<g id="cbBackHead" stroke-linejoin="round" stroke-linecap="round">
+<path d="M76,246L77,222L93,231Q101,229 109,231L125,222L126,246Q132,254 127,264Q119,278 101,278Q83,278 75,264Q70,254 76,246Z" fill="#FFF3DC" stroke="#3B2F63" stroke-width="3.5"/>
+<path d="M94,234V240M101,233V241M108,234V240" fill="none" stroke="#B8A8EE" stroke-width="4"/>
+<path d="M81,229L88,233L82,239ZM121,229L114,233L120,239Z" fill="#FFB0AE"/>
+<path d="M84,255Q90,261 96,255M106,255Q112,261 118,255" fill="none" stroke="#3B2F63" stroke-width="3"/>
+<path d="M97,265Q99,268 101,265Q103,268 105,265" fill="none" stroke="#3B2F63" stroke-width="2.5"/>
+<g fill="#FFB0AE"><ellipse cx="82" cy="265" rx="5" ry="3.500"/><ellipse cx="120" cy="265" rx="5" ry="3.500"/></g>
+</g>
+</defs>
+<rect width="300" height="520" rx="24" fill="#FFF3DC"/>
+<g clip-path="url(#cbBackWin)">
+<rect x="18" y="18" width="264" height="484" fill="#6A62BC"/>
+<circle cx="150" cy="260" r="124" fill="#7F76D0"/>
+<use href="#cbBackHalf"/><use href="#cbBackHalf" transform="rotate(180 150 260)"/>
+<circle cx="150" cy="260" r="106" fill="none" stroke="#FFD36B" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 27.650"/>
+<circle cx="150" cy="260" r="92" fill="#574A94" stroke="#FFD36B" stroke-width="5"/>
+<use href="#cbBackBody"/><use href="#cbBackBody" transform="rotate(180 150 260)"/>
+<use href="#cbBackHead"/><use href="#cbBackHead" transform="rotate(180 150 260)"/>
+<use href="#cbBackSp" transform="translate(150 260) scale(1.700)" fill="#FFD36B"/>
+</g>
+<rect x="18" y="18" width="264" height="484" rx="20" fill="none" stroke="#3B2F63" stroke-width="3.5"/>
+<rect x="8.500" y="8.500" width="283" height="503" rx="17" fill="none" stroke="#F5B84B" stroke-width="2.5"/>
+</svg>

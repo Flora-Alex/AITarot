@@ -33,12 +33,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
   total: { type: Number, required: true },
   // 不在这一排里的牌（已选走的、正在飞的），原处显示暗槽
   away: { type: Set, required: true },
+  // 牌的高宽比
+  ratio: { type: Number, required: true },
   dim: { type: Boolean, default: false }
 })
 const emit = defineEmits(['pick'])
@@ -97,7 +99,7 @@ function measure() {
   step = clamp(
     (view - pad * 2 - cardW) / (props.total - 1),
     Math.max(44, cardW * 0.5),
-    cardW * 0.72
+    Math.max(44, cardW * 0.72)
   )
   const span = step * (props.total - 1)
   content = Math.max(view, pad * 2 + cardW + span)
@@ -314,7 +316,7 @@ function landingRect(i) {
   const scroll = bringIntoView(i)
   const { x, scale } = pose(homeX(i), scroll + view / 2, mode === 'touch' ? 1 : 0)
   const width = cardW * scale
-  const height = width * 1.5
+  const height = width * props.ratio
   return {
     left: deckEl.value.getBoundingClientRect().left + x - scroll - width / 2,
     top: trackEl.value.getBoundingClientRect().bottom - BOTTOM - height,
@@ -324,6 +326,9 @@ function landingRect(i) {
 }
 
 defineExpose({ landingRect })
+
+// 换了牌包，牌的宽度会变，这一排的高度却可能不变，所以要自己重新量
+watch(() => props.ratio, measure, { flush: 'post' })
 
 let observer
 onMounted(() => {
@@ -342,7 +347,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* 牌的宽度由外面的 --card-w 决定；这一排的高度按放大后的牌留好 */
+/* 牌的宽度、高宽比、圆角和牌背由外面的 --card-w、--ratio、--card-radius、--back 决定；这一排的高度按放大后的牌留好 */
 .deck {
   width: 100%;
   overflow-x: auto;
@@ -368,7 +373,7 @@ onUnmounted(() => {
 
 .deck-track {
   position: relative;
-  height: calc(var(--card-w) * 2.4 + 36px);
+  height: calc(var(--card-w) * 1.6 * var(--ratio) + 36px);
 }
 
 .deck-card {
@@ -376,11 +381,11 @@ onUnmounted(() => {
   left: 0;
   bottom: 20px;
   width: calc(var(--card-w) * 1.6);
-  height: calc(var(--card-w) * 2.4);
+  height: calc(var(--card-w) * 1.6 * var(--ratio));
   padding: 0;
   border: none;
-  border-radius: 6.5% / 4.33%;
-  background: #1a1f35 url('../assets/card-back.svg') center / 100% 100%;
+  border-radius: var(--card-radius);
+  background: #1a1f35 var(--back) center / 100% 100%;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   transform-origin: 50% 100%;

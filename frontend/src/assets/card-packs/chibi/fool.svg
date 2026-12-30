@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 520" width="300" height="520" role="img" aria-label="愚者">
+<defs>
+<clipPath id="cbFoolWin"><rect x="18" y="18" width="264" height="424" rx="20"/></clipPath>
+<path id="cbFoolSp" d="M0,-10Q1.6,-1.6 10,0Q1.6,1.6 0,10Q-1.6,1.6 -10,0Q-1.6,-1.6 0,-10Z"/>
+</defs>
+<rect width="300" height="520" rx="24" fill="#FFF3DC"/>
+<g clip-path="url(#cbFoolWin)">
+<!-- 夜空与太阳 -->
+<rect x="18" y="18" width="264" height="424" fill="#6A62BC"/>
+<circle cx="152" cy="162" r="126" fill="#7F76D0"/>
+<circle cx="152" cy="162" r="92" fill="#FFD36B"/>
+<circle cx="152" cy="162" r="77" fill="#FFE08F"/>
+<circle cx="152" cy="162" r="108" fill="none" stroke="#FFD36B" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 28.174"/>
+<g fill="#FFF3DC"><use href="#cbFoolSp" x="42" y="66"/><use href="#cbFoolSp" x="260" y="72"/><circle cx="78" cy="42" r="2.5"/><circle cx="226" cy="58" r="2.5"/><circle cx="34" cy="126" r="2.5"/><circle cx="266" cy="300" r="2.5"/><circle cx="238" cy="330" r="2.5"/></g>
+<!-- 远山与云 -->
+<path d="M150,450V396Q178,350 208,384Q238,336 290,380V450Z" fill="#8F85DC"/>
+<path d="M160,450V424Q176,402 196,414Q212,388 238,404Q258,388 290,406V450Z" fill="#DCD3FA"/>
+<path d="M176,450V438Q200,418 220,432Q244,416 290,430V450Z" fill="#FFF3DC"/>
+<!-- 悬崖 -->
+<path d="M10,340H190Q208,346 200,362Q188,376 194,392Q198,410 180,420Q170,432 172,450H10Z" fill="#B8A8EE"/>
+<path d="M60,372Q88,366 96,384Q92,404 70,400Q50,392 60,372ZM126,392Q150,384 160,400Q154,418 132,416Q116,406 126,392ZM34,450Q26,424 48,420Q70,422 72,450Z" fill="#A190E2"/>
+<path d="M10,334Q60,326 110,332Q160,326 194,334Q212,340 204,352Q196,360 188,352Q180,346 174,356Q166,368 156,356Q148,346 138,356Q128,364 118,354Q108,346 98,358Q88,370 78,356Q68,346 58,356Q48,364 38,354Q26,346 10,356Z" fill="#86D9B4"/>
+<!-- 行囊 -->
+<g stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M184,271L44,204" stroke-width="10"/><path d="M184,271L44,204" stroke="#C98A5B" stroke-width="4"/>
+<path d="M50,206Q24,220 26,240Q30,260 52,260Q76,258 78,238Q76,220 58,208Z" fill="#7DB8F2"/>
+<path d="M54,210Q40,196 38,208Q42,214 54,212Q66,222 70,212Q68,202 54,210Z" fill="#7DB8F2"/>
+</g>
+<g fill="#FFF3DC"><circle cx="42" cy="232" r="3.5"/><circle cx="60" cy="230" r="3.5"/><circle cx="51" cy="246" r="3.5"/><circle cx="66" cy="246" r="3"/><circle cx="35" cy="246" r="3"/></g>
+<!-- 腿 -->
+<g stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M126,290V322H146V290Z" fill="#FFF3DC"/>
+<path d="M122,318H148Q160,322 158,335H122Q118,326 122,318Z" fill="#C98A5B"/>
+<path d="M160,292L188,318L202,304L178,286Z" fill="#FFF3DC"/>
+<path d="M186,320Q188,304 202,300Q220,292 226,304Q224,314 210,320Q198,330 186,320Z" fill="#C98A5B"/>
+<!-- 身体 -->
+<path d="M128,230H176Q184,264 200,296Q190,308 177,299Q165,309 152,300Q139,309 127,299Q114,308 104,296Q120,264 128,230Z" fill="#FF8F86"/>
+</g>
+<g fill="#FFD36B"><circle cx="124" cy="284" r="4"/><circle cx="152" cy="286" r="4"/><circle cx="180" cy="284" r="4"/></g>
+<path d="M187,272.500L120,240.500" stroke="#3B2F63" stroke-width="10" stroke-linecap="round"/><path d="M187,272.500L120,240.500" stroke="#C98A5B" stroke-width="4" stroke-linecap="round"/>
+<!-- 右手与白玫瑰 -->
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M228,240L234,216" stroke="#4FA98A" stroke-width="4"/>
+<path d="M172,238Q194,264 218,248" stroke="#3B2F63" stroke-width="21"/><path d="M172,238Q194,264 218,248" stroke="#FF8F86" stroke-width="14"/>
+<circle cx="226" cy="243" r="8" fill="#FFE2C8" stroke="#3B2F63" stroke-width="3.5"/>
+<path d="M236,196Q246,192 248,202Q254,212 244,216Q236,224 228,216Q218,212 224,202Q226,192 236,196Z" fill="#FFFDF7" stroke="#3B2F63" stroke-width="3.5"/>
+<path d="M231,207Q236,200 241,206Q240,212 235,210" stroke="#FF8F86" stroke-width="2.5"/>
+</g>
+<!-- 左手握杆 -->
+<g stroke-linecap="round" fill="none"><path d="M130,238Q124,274 146,264" stroke="#3B2F63" stroke-width="20"/><path d="M130,238Q124,274 146,264" stroke="#FF8F86" stroke-width="13"/><circle cx="154" cy="258" r="8" fill="#FFE2C8" stroke="#3B2F63" stroke-width="3.5"/></g>
+<!-- 头 -->
+<g stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M94,176Q84,214 98,232Q104,236 110,230Q116,240 126,236H180Q190,240 196,230Q202,236 208,230Q220,212 210,176Z" fill="#C98A5B"/>
+<path d="M100,186Q100,240 153,240Q206,240 206,186Q206,146 153,146Q100,146 100,186Z" fill="#FFE2C8"/>
+<path d="M101,190Q112,192 120,178Q128,190 140,174Q152,186 164,174Q178,190 188,176Q194,190 205,190Q206,150 153,150Q100,150 101,190Z" fill="#C98A5B"/>
+<path d="M153,132C134,92 76,90 60,142C80,126 92,138 94,176Q124,156 153,156Z" fill="#86D9B4"/>
+<path d="M153,132C172,92 230,90 246,142C226,126 214,138 212,176Q182,156 153,156Z" fill="#FF8F86"/>
+<path d="M90,180Q88,170 96,166Q153,140 210,166Q218,170 216,180Q210,184 204,180Q153,156 102,180Q96,184 90,180Z" fill="#FFD36B"/>
+<circle cx="60" cy="146" r="9" fill="#FFD36B"/><circle cx="246" cy="146" r="9" fill="#FFD36B"/>
+</g>
+<g fill="#3B2F63"><ellipse cx="139" cy="202" rx="6" ry="8"/><ellipse cx="181" cy="202" rx="6" ry="8"/></g>
+<g fill="#FFFDF7"><circle cx="141.5" cy="198.500" r="2.6"/><circle cx="183.500" cy="198.500" r="2.6"/></g>
+<g fill="#FFB0AE"><ellipse cx="124" cy="216" rx="8" ry="5.500"/><ellipse cx="193" cy="216" rx="7" ry="5.500"/></g>
+<path d="M152,214Q160,226 168,214Z" fill="#FF8F86" stroke="#3B2F63" stroke-width="3" stroke-linejoin="round"/>
+<!-- 小狗 --><g transform="translate(-6 0)">
+<g stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="#FFFDF7">
+<path d="M42,318Q26,314 30,298Q42,298 50,312Z"/>
+<path d="M40,336V318Q44,306 62,308Q84,310 84,322V336H74V330H52V336Z"/>
+<circle cx="80" cy="300" r="20"/>
+<path d="M66,286Q54,284 54,302Q58,312 66,304Z" fill="#C98A5B"/><path d="M92,284Q106,284 104,302Q99,308 95,300Z" fill="#C98A5B"/>
+</g>
+<g fill="#3B2F63"><ellipse cx="73" cy="299" rx="3" ry="4"/><ellipse cx="88" cy="299" rx="3" ry="4"/><ellipse cx="80.500" cy="305" rx="3.5" ry="2.5"/></g>
+<path d="M75.500,310Q80.500,316 85.500,310" fill="none" stroke="#3B2F63" stroke-width="2.5" stroke-linecap="round"/></g>
+</g>
+<!-- 边框 -->
+<rect x="18" y="18" width="264" height="424" rx="20" fill="none" stroke="#3B2F63" stroke-width="3.5"/>
+<rect x="8.500" y="8.500" width="283" height="503" rx="17" fill="none" stroke="#F5B84B" stroke-width="2.5"/>
+<rect x="124" y="7" width="52" height="34" rx="17" fill="#FFF3DC" stroke="#3B2F63" stroke-width="3.5"/>
+<text x="150" y="31.500" text-anchor="middle" font-family="'Songti SC','STSong','Noto Serif SC',serif" font-weight="700" font-size="22" fill="#3B2F63">0</text>
+<g fill="#F5B84B"><use href="#cbFoolSp" x="48" y="477"/><use href="#cbFoolSp" x="252" y="477"/></g>
+<text x="153" y="489" text-anchor="middle" font-family="'Songti SC','STSong','Noto Serif SC',serif" font-weight="700" font-size="34" letter-spacing="6" fill="#3B2F63">愚者</text>
+</svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 520" width="300" height="520" role="img" aria-label="死神">
+<defs>
+<clipPath id="cbDeathWin"><rect x="18" y="18" width="264" height="424" rx="20"/></clipPath>
+<path id="cbDeathSp" d="M0,-10Q1.6,-1.6 10,0Q1.6,1.6 0,10Q-1.6,1.6 -10,0Q-1.6,-1.6 0,-10Z"/>
+<g id="cbDeathFl"><circle cx="0" cy="-7" r="5.500"/><circle cx="6.700" cy="-2.200" r="5.500"/><circle cx="4.100" cy="5.700" r="5.500"/><circle cx="-4.100" cy="5.700" r="5.500"/><circle cx="-6.700" cy="-2.200" r="5.500"/><circle r="4.500" fill="#FFD36B"/></g>
+</defs>
+<rect width="300" height="520" rx="24" fill="#FFF3DC"/>
+<g clip-path="url(#cbDeathWin)">
+<rect x="18" y="18" width="264" height="424" fill="#6A62BC"/>
+<circle cx="150" cy="296" r="142" fill="#7F76D0"/>
+<circle cx="150" cy="296" r="106" fill="#FFD36B"/>
+<circle cx="150" cy="296" r="90" fill="#FFE08F"/>
+<path d="M29.100,273.500A123,123 0 0 1 71,201.800M270.900,273.500A123,123 0 0 0 229,201.800" fill="none" stroke="#FFD36B" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 26.400"/>
+<g fill="#FFF3DC"><use href="#cbDeathSp" x="46" y="74"/><use href="#cbDeathSp" x="256" y="70"/><circle cx="78" cy="52" r="2.5"/><circle cx="224" cy="52" r="2.5"/><circle cx="34" cy="120" r="2.5"/><circle cx="268" cy="118" r="2.5"/></g>
+<!-- 快落下的弯月：旧的走，新的来 -->
+<path d="M104,68A17,17 0 1 0 118,92A20,20 0 0 1 104,68Z" fill="#FFE08F"/>
+<!-- 远山、双塔、草地 -->
+<path d="M10,340Q50,296 92,326Q150,346 208,326Q250,296 290,340V450H10Z" fill="#8F85DC"/>
+<g fill="#DCD3FA"><path d="M32,344L34,300H54L56,344Z"/><path d="M244,344L246,300H266L268,344Z"/></g>
+<g fill="#FF8F86"><path d="M29,302Q38,292 44,276Q50,292 59,302Q44,308 29,302Z"/><path d="M241,302Q250,292 256,276Q262,292 271,302Q256,308 241,302Z"/></g>
+<g fill="#FFD36B"><path d="M40,324V317Q44,311 48,317V324Z"/><path d="M252,324V317Q256,311 260,317V324Z"/></g>
+<path d="M10,352Q80,328 150,340Q220,328 290,352V450H10Z" fill="#86D9B4"/>
+<path d="M10,402Q80,382 150,392Q220,382 290,402V450H10Z" fill="#6CC7A2"/>
+<!-- 镰刀 -->
+<g stroke="#3B2F63" stroke-linejoin="round" stroke-linecap="round">
+<path d="M222,398L208,104" stroke-width="12"/><path d="M222,398L208,104" stroke="#C98A5B" stroke-width="5"/>
+<path d="M214,122Q160,84 92,132Q150,112 212,140Z" fill="#FFFDF7" stroke-width="3.5"/>
+<path d="M202,112H218L220,144H204Z" fill="#FFD36B" stroke-width="3.5"/>
+<!-- 脚 -->
+<path d="M126,384V396Q112,398 114,408H138V384ZM164,384V396Q178,398 176,408H152V384Z" fill="#FFFDF7" stroke-width="3.5"/>
+<!-- 斗篷 -->
+<path d="M112,262Q96,320 86,376Q98,392 112,380Q124,394 145,382Q166,394 178,380Q192,392 204,376Q194,320 178,262Z" fill="#574A94" stroke-width="3.5"/>
+<path d="M130,270Q122,320 128,372Q146,382 162,372Q168,320 160,270Z" fill="#3B2F63" stroke-width="3.5"/>
+</g>
+<g fill="none" stroke="#FFFDF7" stroke-width="6" stroke-linecap="round"><path d="M145,284V346"/><path d="M132,300Q145,294 158,300M132,314Q145,308 158,314M135,328Q145,323 155,328"/><path d="M134,350Q145,358 156,350"/></g>
+<!-- 兜帽与骷髅脸 -->
+<g stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M82,226Q82,160 134,152Q144,140 162,144Q154,148 158,153Q208,162 208,226Q208,268 145,272Q82,268 82,226Z" fill="#574A94"/>
+<path d="M95,226Q95,178 145,178Q195,178 195,226Q195,246 178,252Q174,266 145,266Q116,266 112,252Q95,246 95,226Z" fill="#FFFDF7"/>
+</g>
+<g fill="#3B2F63"><ellipse cx="124" cy="224" rx="12" ry="14"/><ellipse cx="166" cy="224" rx="12" ry="14"/><path d="M145,242Q138,236 141,233Q144,232 145,235Q146,232 149,233Q152,236 145,242Z"/></g>
+<g fill="#FFFDF7"><circle cx="128" cy="218" r="4.500"/><circle cx="170" cy="218" r="4.500"/><circle cx="120" cy="230" r="2"/><circle cx="162" cy="230" r="2"/></g>
+<g fill="#FFB0AE"><ellipse cx="107" cy="240" rx="7" ry="5"/><ellipse cx="183" cy="240" rx="7" ry="5"/></g>
+<path d="M132,250Q145,258 158,250M139,250.500V257M145,251V258M151,250.500V257" fill="none" stroke="#3B2F63" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M145,276L156,268Q164,266 164,276Q164,286 156,284ZM145,276L134,268Q126,266 126,276Q126,286 134,284Z" fill="#FF8F86" stroke="#3B2F63" stroke-width="3" stroke-linejoin="round"/><circle cx="145" cy="276" r="5" fill="#FFD36B" stroke="#3B2F63" stroke-width="3"/>
+<!-- 手 -->
+<g stroke-linecap="round" fill="none"><path d="M180,296Q194,312 208,312" stroke="#3B2F63" stroke-width="24"/><path d="M180,296Q194,312 208,312" stroke="#574A94" stroke-width="17"/><circle cx="217" cy="311" r="9" fill="#FFFDF7" stroke="#3B2F63" stroke-width="3.5"/>
+<path d="M76,306L68,276" stroke="#4FA98A" stroke-width="4"/><path d="M110,298Q98,318 86,314" stroke="#3B2F63" stroke-width="24"/><path d="M110,298Q98,318 86,314" stroke="#574A94" stroke-width="17"/><circle cx="78" cy="311" r="9" fill="#FFFDF7" stroke="#3B2F63" stroke-width="3.5"/>
+<path d="M66,254Q76,250 78,260Q84,270 74,274Q66,282 58,274Q48,270 54,260Q56,250 66,254Z" fill="#FFFDF7" stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round"/><path d="M61,265Q66,258 71,264Q70,270 65,268" stroke="#FF8F86" stroke-width="2.5"/></g>
+<!-- 花与小王冠 -->
+<g stroke="#4FA98A" stroke-width="4" stroke-linecap="round" fill="none"><path d="M46,420V400M84,430V412M260,418V396M238,436V426"/></g>
+<use href="#cbDeathFl" x="46" y="394" fill="#FF8F86"/><use href="#cbDeathFl" x="84" y="408" fill="#FFF3DC"/><use href="#cbDeathFl" x="260" y="388" fill="#FFF3DC"/><use href="#cbDeathFl" x="238" y="420" fill="#FF8F86"/>
+<path d="M130,430L124,410L137,418L146,406L155,418L168,410L162,430Z" fill="#FFD36B" stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round" transform="translate(48 5) rotate(12 146 420)"/>
+</g>
+<!-- 边框 -->
+<rect x="18" y="18" width="264" height="424" rx="20" fill="none" stroke="#3B2F63" stroke-width="3.5"/>
+<rect x="8.500" y="8.500" width="283" height="503" rx="17" fill="none" stroke="#F5B84B" stroke-width="2.5"/>
+<rect x="112" y="7" width="76" height="34" rx="17" fill="#FFF3DC" stroke="#3B2F63" stroke-width="3.5"/>
+<text x="150" y="31.500" text-anchor="middle" font-family="'Songti SC','STSong','Noto Serif SC',serif" font-weight="700" font-size="22" fill="#3B2F63">XIII</text>
+<g fill="#F5B84B"><use href="#cbDeathSp" x="48" y="477"/><use href="#cbDeathSp" x="252" y="477"/></g>
+<text x="153" y="489" text-anchor="middle" font-family="'Songti SC','STSong','Noto Serif SC',serif" font-weight="700" font-size="34" letter-spacing="6" fill="#3B2F63">死神</text>
+</svg>

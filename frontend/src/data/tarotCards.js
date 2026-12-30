@@ -1,0 +1,25 @@
+// 牌库。id 也是牌面图的文件名
+export const tarotCardsList = [
+  { id: 'fool', name: 'Fool', nameCn: '愚者' },
+  { id: 'magician', name: 'Magician', nameCn: '魔术师' },
+  { id: 'high-priestess', name: 'High Priestess', nameCn: '女祭司' },
+  { id: 'empress', name: 'Empress', nameCn: '女皇' },
+  { id: 'emperor', name: 'Emperor', nameCn: '皇帝' },
+  { id: 'hierophant', name: 'Hierophant', nameCn: '教皇' },
+  { id: 'lovers', name: 'Lovers', nameCn: '恋人' },
+  { id: 'chariot', name: 'Chariot', nameCn: '战车' },
+  { id: 'strength', name: 'Strength', nameCn: '力量' },
+  { id: 'hermit', name: 'Hermit', nameCn: '隐士' },
+  { id: 'wheel', name: 'Wheel of Fortune', nameCn: '命运之轮' },
+  { id: 'justice', name: 'Justice', nameCn: '正义' },
+  { id: 'hanged-man', name: 'Hanged Man', nameCn: '倒吊人' },
+  { id: 'death', name: 'Death', nameCn: '死神' },
+  { id: 'temperance', name: 'Temperance', nameCn: '节制' },
+  { id: 'devil', name: 'Devil', nameCn: '恶魔' },
+  { id: 'tower', name: 'Tower', nameCn: '塔' },
+  { id: 'star', name: 'Star', nameCn: '星星' },
+  { id: 'moon', name: 'Moon', nameCn: '月亮' },
+  { id: 'sun', name: 'Sun', nameCn: '太阳' },
+  { id: 'judgement', name: 'Judgement', nameCn: '审判' },
+  { id: 'world', name: 'World', nameCn: '世界' }
+]

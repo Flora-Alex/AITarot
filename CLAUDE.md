@@ -45,7 +45,11 @@ frontend/src/
 ├── store/session.js                 # Pinia 状态管理
 ├── router/index.js                  # 路由定义
 ├── data/spreadLayouts.js            # 每个牌阵的牌位（名字、坐标），挑牌张数也从这里取
+├── data/tarotCards.js               # 牌库，id 也是牌面图的文件名
+├── data/cardPacks.js                # 牌包清单；图在 assets/card-packs/<id>/，加法见 README
+├── store/cardPack.js                # 选中的牌包，记在 localStorage
 ├── components/CardDeck.vue          # 可以挑选的一排牌（放大、滚动）
+├── components/CardPackPicker.vue    # 选择牌包
 └── views/                           # 页面组件（统一 PascalCase）
     ├── Home.vue                     # 首页
     ├── QuestionInput.vue            # 问题输入（6大分类18子类预设）

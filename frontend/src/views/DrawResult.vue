@@ -1,5 +1,5 @@
 <template>
-  <div class="draw-result">
+  <div class="draw-result" :style="packStyle">
     <!-- 星空背景 -->
     <div class="starfield">
       <div v-for="i in 20" :key="i" class="star" :class="`star-${i}`"></div>
@@ -20,6 +20,8 @@
         </div>
       </div>
 
+      <CardPackPicker class="guide-pack" />
+
       <button @click="handleShuffle" class="action-btn">
         开始洗牌
       </button>
@@ -35,6 +37,7 @@
 
     <!-- 挑牌和结果共用一个牌阵：先扣着放进牌位，确认后原地翻开 -->
     <div v-else class="table" :class="currentStep">
+      <CardPackPicker class="table-pack" compact />
       <h1 v-if="currentStep === 'result'" class="spread-name">{{ spreadTitle }}</h1>
       <div v-else ref="statusEl" class="pick-status" role="status">
         <p class="pick-count">已选 {{ pickedCount }}/{{ positions.length }}<template v-if="nextSlot >= 0">，还差 {{ positions.length - pickedCount }} 张</template></p>
@@ -59,6 +62,16 @@
               <div v-if="currentStep === 'result'" class="card-face card-front">
                 <span class="card-name">{{ cardsResult[slot].nameCn }}</span>
                 <span class="card-position" :class="{ reversed: !cardsResult[slot].upright }">{{ cardsResult[slot].upright ? '正位' : '逆位' }}</span>
+                <!-- 牌面图盖在文字上面；没有图或加载失败时，露出来的就是文字牌面 -->
+                <img
+                  v-if="faceOf(cardsResult[slot])"
+                  :key="faceOf(cardsResult[slot])"
+                  class="card-image"
+                  :class="{ reversed: !cardsResult[slot].upright }"
+                  :src="faceOf(cardsResult[slot])"
+                  alt=""
+                  @error="failedFaces.add(faceOf(cardsResult[slot]))"
+                />
               </div>
             </div>
             <button
@@ -70,6 +83,12 @@
             ><span class="slot-undo-mark">×</span></button>
           </div>
           <div class="slot-label">{{ position.name }}</div>
+          <div
+            v-if="currentStep === 'result' && faceOf(cardsResult[slot])"
+            class="slot-caption"
+            :class="{ reversed: !cardsResult[slot].upright }"
+            aria-hidden="true"
+          >{{ captionOf(cardsResult[slot]) }}</div>
         </div>
       </div>
 
@@ -78,6 +97,7 @@
         ref="deckRef"
         :total="deck.length"
         :away="away"
+        :ratio="pack.ratio"
         :dim="nextSlot < 0"
         @pick="pickCard"
       />
@@ -99,33 +119,11 @@
 import { ref, reactive, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
+import { useCardPackStore } from '../store/cardPack'
 import { spreadLayouts } from '../data/spreadLayouts'
+import { tarotCardsList } from '../data/tarotCards'
 import CardDeck from '../components/CardDeck.vue'
-
-const tarotCardsList = [
-  { id: 'fool', name: 'Fool', nameCn: '愚者' },
-  { id: 'magician', name: 'Magician', nameCn: '魔术师' },
-  { id: 'high-priestess', name: 'High Priestess', nameCn: '女祭司' },
-  { id: 'empress', name: 'Empress', nameCn: '女皇' },
-  { id: 'emperor', name: 'Emperor', nameCn: '皇帝' },
-  { id: 'hierophant', name: 'Hierophant', nameCn: '教皇' },
-  { id: 'lovers', name: 'Lovers', nameCn: '恋人' },
-  { id: 'chariot', name: 'Chariot', nameCn: '战车' },
-  { id: 'strength', name: 'Strength', nameCn: '力量' },
-  { id: 'hermit', name: 'Hermit', nameCn: '隐士' },
-  { id: 'wheel', name: 'Wheel of Fortune', nameCn: '命运之轮' },
-  { id: 'justice', name: 'Justice', nameCn: '正义' },
-  { id: 'hanged-man', name: 'Hanged Man', nameCn: '倒吊人' },
-  { id: 'death', name: 'Death', nameCn: '死神' },
-  { id: 'temperance', name: 'Temperance', nameCn: '节制' },
-  { id: 'devil', name: 'Devil', nameCn: '恶魔' },
-  { id: 'tower', name: 'Tower', nameCn: '塔' },
-  { id: 'star', name: 'Star', nameCn: '星星' },
-  { id: 'moon', name: 'Moon', nameCn: '月亮' },
-  { id: 'sun', name: 'Sun', nameCn: '太阳' },
-  { id: 'judgement', name: 'Judgement', nameCn: '审判' },
-  { id: 'world', name: 'World', nameCn: '世界' }
-]
+import CardPackPicker from '../components/CardPackPicker.vue'
 
 function shuffleCards(array) {
   const newArray = [...array]
@@ -145,6 +143,26 @@ const spreadTitle = alias ? `${selectedSpread.value.name} · ${alias}` : selecte
 const boardSize = {
   '--cols': Math.max(...positions.map(p => p.x)) + 1,
   '--rows': Math.max(...positions.map(p => p.y)) + 1
+}
+
+// 牌背和牌的高宽比跟着选中的牌包走，样式里到处用
+const cardPackStore = useCardPackStore()
+const pack = computed(() => cardPackStore.current)
+const packStyle = computed(() => ({
+  '--back': `url(${JSON.stringify(pack.value.back)})`,
+  '--ratio': pack.value.ratio
+}))
+const failedFaces = reactive(new Set()) // 加载失败的牌面图
+
+const faceOf = (card) => {
+  const url = pack.value.faces[card.id]
+  return failedFaces.has(url) ? undefined : url
+}
+
+// 写在牌面图旁边的字。图里带牌名的不重复写；逆位时图里的牌名倒过来了，还是要写
+const captionOf = (card) => {
+  if (!card.upright) return `${card.nameCn} · 逆位`
+  return pack.value.titled ? '正位' : `${card.nameCn} · 正位`
 }
 
 const deck = ref([]) // 洗好的牌，顺序和正逆位在挑之前就定了
@@ -255,7 +273,8 @@ function goToChat() {
 
 <style scoped>
 .draw-result {
-  --card-w: clamp(64px, min(7.5vw, 11.5vh), 104px);
+  --card-w: clamp(96px / var(--ratio), min(7.5vw, 17.25vh / var(--ratio)), 104px);
+  --card-radius: 6.5% / calc(6.5% / var(--ratio));
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -418,6 +437,17 @@ function goToChat() {
   font-family: var(--font-body);
 }
 
+.guide-pack { margin-bottom: 2rem; }
+
+.table-pack {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+}
+
+.pick .table-pack { right: 1rem; }
+
 /* 洗牌动画 */
 .shuffle-animation {
   text-align: center;
@@ -439,9 +469,9 @@ function goToChat() {
 .shuffle-card {
   position: absolute;
   width: 65px;
-  height: 98px;
-  background: url('../assets/card-back.svg') center / 100% 100%;
-  border-radius: 6.5% / 4.33%;
+  height: calc(65px * var(--ratio));
+  background: var(--back) center / 100% 100%;
+  border-radius: var(--card-radius);
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
@@ -550,6 +580,8 @@ function goToChat() {
 }
 
 .spread-name {
+  /* 两边让出右上角换牌面的按钮 */
+  padding: 0 2.8rem;
   text-align: center;
   font-family: var(--font-display);
   font-size: 1.8rem;
@@ -565,7 +597,7 @@ function goToChat() {
 /* 牌阵：每个牌位按自己的 --x、--y 摆，大小按列数、行数和窗口算 */
 .board {
   --max-cell-w: calc((100vw - 2rem) / var(--cols));
-  --slot-h: calc(var(--slot-w) * 1.5);
+  --slot-h: calc(var(--slot-w) * var(--ratio));
   --cell-w: min(var(--max-cell-w), max(var(--slot-w) + 16px, 92px));
   --cell-h: calc(var(--slot-h) + 28px);
   position: relative;
@@ -575,17 +607,22 @@ function goToChat() {
   transform-origin: 50% 0;
 }
 
-/* 挑牌时还要给下面那一排留地方：排高 2.4 个牌宽，加上文字、按钮和间距 */
+/* 挑牌时还要给下面那一排留地方：放大 1.6 倍的牌高，加上文字、按钮和间距 */
 .pick .board {
   --slot-w: min(
     92px,
     var(--max-cell-w) - 12px,
-    max(40px, ((100vh - var(--card-w) * 2.4 - 220px) / var(--rows) - 28px) / 1.5)
+    max(60px, (100vh - var(--card-w) * 1.6 * var(--ratio) - 220px) / var(--rows) - 28px) / var(--ratio)
   );
 }
 
 .result .board {
-  --slot-w: min(115px, var(--max-cell-w) - 12px);
+  --cell-h: calc(var(--slot-h) + 50px);
+  --slot-w: min(
+    190px,
+    var(--max-cell-w) - 12px,
+    max(115px, ((100vh - 230px) / var(--rows) - 50px) / var(--ratio))
+  );
   margin-bottom: 2rem;
 }
 
@@ -603,7 +640,7 @@ function goToChat() {
   position: relative;
   width: var(--slot-w);
   height: var(--slot-h);
-  border-radius: 6.5% / 4.33%;
+  border-radius: var(--card-radius);
   box-shadow: inset 0 0 0 1px rgba(212, 168, 83, 0.25);
   display: flex;
   align-items: center;
@@ -633,6 +670,22 @@ function goToChat() {
 }
 
 .slot.next .slot-label { color: var(--gold-light); }
+
+.slot-caption {
+  height: 22px;
+  line-height: 22px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--gold);
+  /* 等这张牌翻过来再出现 */
+  animation: captionIn 0.4s ease calc(1.3s + var(--order) * 0.35s) both;
+}
+
+.slot-caption.reversed { color: #a98bfa; }
+
+@keyframes captionIn {
+  from { opacity: 0; }
+}
 
 .slot-undo {
   position: absolute;
@@ -691,8 +744,8 @@ function goToChat() {
 
 .card-back,
 .flight-layer :deep(.flying-card) {
-  border-radius: 6.5% / 4.33%;
-  background: url('../assets/card-back.svg') center / 100% 100%;
+  border-radius: var(--card-radius);
+  background: var(--back) center / 100% 100%;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
 }
 
@@ -700,13 +753,23 @@ function goToChat() {
   transform: rotateY(180deg);
   background: linear-gradient(145deg, #252b45, #1a1f35);
   border: 1px solid rgba(212, 168, 83, 0.35);
-  border-radius: 10px;
+  border-radius: var(--card-radius);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   padding: 0.5rem;
 }
+
+.card-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.card-image.reversed { transform: rotate(180deg); }
 
 .flight-layer {
   position: fixed;
@@ -743,7 +806,8 @@ function goToChat() {
 /* 系统设了“减少动态效果” */
 @media (prefers-reduced-motion: reduce) {
   .shuffle-card,
-  .result .slot-card {
+  .result .slot-card,
+  .slot-caption {
     animation-duration: 0.01s !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;

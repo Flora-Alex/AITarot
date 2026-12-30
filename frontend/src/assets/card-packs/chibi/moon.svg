@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 520" width="300" height="520" role="img" aria-label="月亮">
+<defs>
+<clipPath id="cbMoonWin"><rect x="18" y="18" width="264" height="424" rx="20"/></clipPath>
+<path id="cbMoonSp" d="M0,-10Q1.6,-1.6 10,0Q1.6,1.6 0,10Q-1.6,1.6 -10,0Q-1.6,-1.6 0,-10Z"/>
+<path id="cbMoonDrop" d="M0,-9Q7,1 5,5Q0,11 -5,5Q-7,1 0,-9Z"/>
+</defs>
+<rect width="300" height="520" rx="24" fill="#FFF3DC"/>
+<g clip-path="url(#cbMoonWin)">
+<rect x="18" y="18" width="264" height="424" fill="#6A62BC"/>
+<circle cx="150" cy="130" r="98" fill="#7F76D0"/>
+<circle cx="150" cy="130" r="78" fill="none" stroke="#FFD36B" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 27.127"/>
+<g fill="#FFF3DC"><use href="#cbMoonSp" x="44" y="72"/><use href="#cbMoonSp" x="258" y="80"/><circle cx="72" cy="50" r="2.5"/><circle cx="230" cy="48" r="2.5"/><circle cx="34" cy="124" r="2.5"/><circle cx="268" cy="132" r="2.5"/></g>
+<!-- 月亮 --><g transform="translate(18 10.300) scale(.88)">
+<circle cx="150" cy="136" r="66" fill="#FFE08F" stroke="#3B2F63" stroke-width="3.5"/>
+<path d="M150,71.800A64.200,64.200 0 1 0 150,200.200A78,78 0 0 1 150,71.800Z" fill="#FFD36B" transform="rotate(20 150 136)"/>
+<g fill="none" stroke="#3B2F63" stroke-width="3.5" stroke-linecap="round"><path d="M126,136Q134,145 142,136M164,136Q172,145 180,136"/><path d="M147,155Q153,161 159,155"/></g>
+<g fill="#FFB0AE"><ellipse cx="121" cy="151" rx="9" ry="6"/><ellipse cx="185" cy="151" rx="9" ry="6"/></g>
+</g>
+<!-- 远山 -->
+<path d="M10,290Q60,226 112,256Q150,232 188,256Q240,226 290,290V450H10Z" fill="#8F85DC"/>
+<!-- 塔 -->
+<g fill="#DCD3FA"><path d="M34,300L38,206H78L82,300Z"/><path d="M218,300L222,206H262L266,300Z"/></g>
+<g fill="#B8A8EE"><path d="M64,300L62,206H78L82,300Z"/><path d="M248,300L246,206H262L266,300Z"/></g>
+<g fill="#FF8F86"><path d="M30,208Q46,190 58,160Q70,190 86,208Q58,218 30,208Z"/><path d="M214,208Q230,190 242,160Q254,190 270,208Q242,218 214,208Z"/></g>
+<g fill="#FFD36B"><path d="M50,246V234Q58,222 66,234V246Z"/><path d="M234,246V234Q242,222 250,234V246Z"/><circle cx="58" cy="158" r="5"/><circle cx="242" cy="158" r="5"/></g>
+<!-- 草地与小路 -->
+<path d="M10,296Q80,262 150,276Q220,262 290,296V450H10Z" fill="#86D9B4"/>
+<path d="M10,346Q80,326 150,336Q220,326 290,346V450H10Z" fill="#6CC7A2"/>
+<path d="M146,275Q168,290 150,304Q128,320 128,340Q128,356 112,384H190Q172,356 172,340Q174,322 172,306Q172,288 154,275Z" fill="#FFF3DC"/>
+<!-- 水塘 -->
+<path d="M10,392Q80,366 150,372Q220,366 290,392V450H10Z" fill="#7DB8F2"/>
+<g fill="none" stroke="#C4E2FB" stroke-width="4" stroke-linecap="round"><path d="M40,402Q52,396 64,402M236,402Q248,396 260,402M62,424Q74,418 86,424"/></g>
+<!-- 光滴 -->
+<g fill="#FFD36B"><use href="#cbMoonDrop" x="112" y="226"/><use href="#cbMoonDrop" x="150" y="236"/><use href="#cbMoonDrop" x="188" y="226"/></g>
+<!-- 狗 --><g transform="translate(-7 -12)">
+<g stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M58,362Q34,362 36,342Q48,342 58,352Z" fill="#C98A5B"/>
+<path d="M54,368Q48,330 72,322H92Q108,340 104,368Z" fill="#E9B482"/>
+<ellipse cx="72" cy="367" rx="10" ry="6.500" fill="#FFF3DC"/><ellipse cx="93" cy="367" rx="10" ry="6.500" fill="#FFF3DC"/>
+<g transform="rotate(16 82 306)">
+<circle cx="82" cy="304" r="27" fill="#E9B482"/>
+<path d="M62,286Q46,290 48,314Q54,326 64,314Z" fill="#C98A5B"/><path d="M102,286Q118,290 116,314Q110,326 100,314Z" fill="#C98A5B"/>
+</g></g>
+<g transform="rotate(16 82 306)"><ellipse cx="83" cy="306" rx="12" ry="10" fill="#FFF3DC"/><g fill="#3B2F63"><ellipse cx="72" cy="296" rx="4" ry="5"/><ellipse cx="94" cy="296" rx="4" ry="5"/><ellipse cx="83" cy="300" rx="4" ry="3"/><ellipse cx="83" cy="311" rx="3.5" ry="4"/></g><circle cx="73.500" cy="294" r="1.6" fill="#FFFDF7"/><circle cx="95.500" cy="294" r="1.6" fill="#FFFDF7"/></g>
+</g>
+<!-- 狼 --><g transform="translate(5 -12)">
+<g stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M240,364Q272,368 272,336Q258,330 244,350Z" fill="#8F85DC"/>
+<path d="M246,368Q252,330 228,322H208Q192,340 196,368Z" fill="#A9A0EA"/>
+<ellipse cx="207" cy="367" rx="10" ry="6.500" fill="#FFF3DC"/><ellipse cx="228" cy="367" rx="10" ry="6.500" fill="#FFF3DC"/>
+<g transform="rotate(-16 218 306)">
+<path d="M194,298L190,268L212,280H226L246,268L244,298Q252,310 242,316Q234,332 218,332Q202,332 194,316Q184,310 194,298Z" fill="#A9A0EA"/>
+</g></g>
+<g transform="rotate(-16 218 306)"><path d="M196,276L206,283L199,290ZM240,276L230,283L237,290Z" fill="#FFB0AE"/><path d="M198,312Q208,300 218,304Q228,300 238,312Q230,328 218,328Q206,328 198,312Z" fill="#FFF3DC"/><g fill="#3B2F63"><ellipse cx="207" cy="298" rx="4" ry="5"/><ellipse cx="229" cy="298" rx="4" ry="5"/><ellipse cx="218" cy="306" rx="4" ry="3"/><ellipse cx="218" cy="317" rx="3.500" ry="4"/></g><circle cx="208.500" cy="296" r="1.6" fill="#FFFDF7"/><circle cx="230.500" cy="296" r="1.6" fill="#FFFDF7"/></g>
+</g>
+<!-- 虾：尖头、长须、一节一节的背、露出水面的尾扇 -->
+<g stroke="#3B2F63" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="#FF8F86">
+<path d="M143,380Q134,346 112,344M157,380Q166,346 188,344" fill="none" stroke-width="3"/>
+<path d="M134,408Q114,408 112,392M166,408Q186,408 188,392" fill="none" stroke-width="11"/><path d="M134,408Q114,408 112,392M166,408Q186,408 188,392" fill="none" stroke="#FF8F86" stroke-width="4.500"/>
+<path d="M110,396Q94,386 101,364L111,376L122,362Q130,386 110,396ZM190,396Q206,386 199,364L189,376L178,362Q170,386 190,396Z"/>
+<ellipse cx="218" cy="400" rx="7" ry="12" transform="rotate(-58 218 414)"/><ellipse cx="218" cy="400" rx="7" ry="12" transform="rotate(58 218 414)"/><ellipse cx="218" cy="399" rx="7.500" ry="13"/><path d="M206,434Q206,412 218,411Q230,412 230,434Z"/>
+<path d="M128,432Q124,396 138,384L150,370L162,384Q176,396 172,432Z"/>
+</g>
+<path d="M131,418Q150,425 169,418M130,427Q150,434 170,427M209,421Q218,425 227,421" fill="none" stroke="#D9605F" stroke-width="3" stroke-linecap="round"/>
+<g fill="#3B2F63"><ellipse cx="141" cy="398" rx="4.500" ry="6"/><ellipse cx="159" cy="398" rx="4.500" ry="6"/></g><circle cx="142.700" cy="395.500" r="1.900" fill="#FFFDF7"/><circle cx="160.700" cy="395.500" r="1.900" fill="#FFFDF7"/>
+<g fill="#FFC9C2"><ellipse cx="134" cy="407" rx="4" ry="2.800"/><ellipse cx="166" cy="407" rx="4" ry="2.800"/></g>
+<path d="M146,406Q150,411 154,406" fill="none" stroke="#3B2F63" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M112,431Q150,424 188,431Q200,424 218,426Q236,424 254,430V450H112Z" fill="#7DB8F2"/>
+<path d="M114,431Q150,424 186,431M200,428Q220,422 246,428" fill="none" stroke="#C4E2FB" stroke-width="4" stroke-linecap="round"/>
+</g>
+<!-- 边框 -->
+<rect x="18" y="18" width="264" height="424" rx="20" fill="none" stroke="#3B2F63" stroke-width="3.5"/>
+<rect x="8.500" y="8.500" width="283" height="503" rx="17" fill="none" stroke="#F5B84B" stroke-width="2.5"/>
+<rect x="103" y="7" width="94" height="34" rx="17" fill="#FFF3DC" stroke="#3B2F63" stroke-width="3.5"/>
+<text x="150" y="31.500" text-anchor="middle" font-family="'Songti SC','STSong','Noto Serif SC',serif" font-weight="700" font-size="22" fill="#3B2F63">XVIII</text>
+<g fill="#F5B84B"><use href="#cbMoonSp" x="48" y="477"/><use href="#cbMoonSp" x="252" y="477"/></g>
+<text x="153" y="489" text-anchor="middle" font-family="'Songti SC','STSong','Noto Serif SC',serif" font-weight="700" font-size="34" letter-spacing="6" fill="#3B2F63">月亮</text>
+</svg>
