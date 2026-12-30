@@ -171,6 +171,11 @@ watch(() => sessionStore.messages, scrollToBottom, { deep: true })
 const sendMessage = async () => {
   if (!inputMessage.value.trim() || isLoading.value) return
 
+  // 之前的聊天记录（不含这次的新消息），段落标题拼回正文
+  const history = sessionStore.messages.map(msg => ({
+    role: msg.role,
+    content: msg.sectionTitle ? `【${msg.sectionTitle}】${msg.content}` : msg.content
+  }))
   const userMsg = { role: 'user', content: inputMessage.value }
   sessionStore.addMessage(userMsg)
   const message = inputMessage.value
@@ -178,7 +183,13 @@ const sendMessage = async () => {
   isLoading.value = true
 
   try {
-    const response = await chat(sessionStore.sessionId, message)
+    const response = await chat({
+      question: sessionStore.question,
+      spread: sessionStore.selectedSpread,
+      cards: sessionStore.selectedCards,
+      history,
+      message
+    })
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let fullContent = ''
@@ -232,7 +243,7 @@ const submitReading = async () => {
       cards: sessionStore.selectedCards
     }
 
-    const response = await submitTarotReading(sessionStore.sessionId, requestData)
+    const response = await submitTarotReading(requestData)
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let fullContent = ''

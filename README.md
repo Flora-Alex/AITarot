@@ -4,12 +4,12 @@
 
 ## 使用流程
 
-1. **进入**：在首页点击「开始占卜」，后端在 Redis 中创建会话。
+1. **进入**：在首页点击「开始占卜」。
 2. **输入问题**：自己填写（5～200 字），或从分类灵感中选一个。
 3. **选择牌阵**：三张牌解析法，或爱情大十字。
 4. **抽牌**：播放洗牌动画，从 22 张大阿卡纳中随机抽取，并随机决定正位或逆位。
 5. **查看解读**：后端流式返回，页面按开场白、牌面解读、整体分析、指引与建议、结束语分段逐字显示。
-6. **继续追问**：在同一会话中继续提问，会话在 Redis 中保留 24 小时，每次写入时重新计时。
+6. **继续追问**：在解读下方继续提问，前端每次把问题、牌阵、牌面和之前的对话一起发给后端。后端不保存占卜数据，刷新页面后对话不保留。
 
 ### 支持的牌阵
 
@@ -20,7 +20,7 @@
 
 ## 快速开始
 
-需要 JDK 17+、Maven、Node.js 18+、Redis，以及一个 [DeepSeek](https://platform.deepseek.com/) API Key。
+需要 JDK 17+、Maven、Node.js 18+，以及一个 [DeepSeek](https://platform.deepseek.com/) API Key。
 
 ### 1. 获取代码并配置密钥
 
@@ -45,15 +45,7 @@ export DEEPSEEK_API_KEY=你的密钥
 > [!IMPORTANT]
 > 不要把真实密钥写进 `application.yml` 或提交到仓库。`.env` 已列入 `.gitignore`。未配置 `DEEPSEEK_API_KEY` 时后端仍会启动，但发起解读或追问只会返回错误提示。
 
-### 2. 启动 Redis
-
-```bash
-redis-server
-```
-
-默认连接 `localhost:6379`，使用 0 号库。
-
-### 3. 启动后端
+### 2. 启动后端
 
 ```bash
 cd backend
@@ -62,7 +54,7 @@ mvn spring-boot:run
 
 后端地址为 <http://localhost:8081>。
 
-### 4. 启动前端
+### 3. 启动前端
 
 另开一个终端，在仓库根目录执行：
 
@@ -87,7 +79,6 @@ npm run dev
 | `spring.ai.openai.base-url` | `https://api.deepseek.com/` | 通过兼容 OpenAI 的接口接入 DeepSeek |
 | `spring.ai.openai.chat.options.model` | `deepseek-v4-flash` | 模型名称 |
 | `spring.ai.openai.chat.options.temperature` | `0.8` | 采样温度 |
-| `spring.data.redis.host`、`port` | `localhost`、`6379` | Redis 地址 |
 | `server.port` | `8081` | 后端端口 |
 
 换用其他兼容 OpenAI 接口的服务时，修改 `base-url` 和 `model` 即可。[CONFIG_GUIDE.md](CONFIG_GUIDE.md) 中提到的演示模式和 `OPENAI_*`、`DEMO_MODE` 变量在当前代码中没有实现，配置请以本页为准。
@@ -98,7 +89,6 @@ npm run dev
 | --- | --- |
 | 后端 | Java 17、Spring Boot 3.2.5、Spring AI 1.0.0-M5、Reactor |
 | 模型 | DeepSeek，兼容 OpenAI 接口 |
-| 会话存储 | Redis |
 | 前端 | Vue 3、Vite 5、Pinia、Vue Router |
 | 流式传输 | 后端返回 `Flux<String>`，前端用 `fetch` 读取响应流 |
 
@@ -108,11 +98,8 @@ npm run dev
 
 | 路径 | 请求 | 响应 | 说明 |
 | --- | --- | --- | --- |
-| `/session` | 无 | 会话 ID | 创建会话 |
-| `/submit-reading` | JSON：`sessionId`、`question`、`spread`、`cards` | 文本流 | 保存问题、牌阵和牌面，并生成解读 |
-| `/chat` | JSON：`sessionId`、`message` | 文本流 | 继续追问 |
-| `/cards` | JSON：`sessionId`、`cards` | 无 | 只保存牌面，当前页面未使用 |
-| `/interpret` | 查询参数：`sessionId` | 文本流 | 根据已保存的会话重新解读，当前页面未使用 |
+| `/submit-reading` | JSON：`question`、`spread`、`cards` | 文本流 | 根据问题、牌阵和牌面生成解读 |
+| `/chat` | JSON：`question`、`spread`、`cards`、`history`、`message` | 文本流 | 继续追问，`history` 是之前的对话，每条包含 `role` 和 `content` |
 
 文本流的类型是 `text/plain`，不是 `text/event-stream`，因此不能用浏览器的 `EventSource` 接收。
 
@@ -125,15 +112,13 @@ AITarot/
 │   └── src/main/
 │       ├── java/com/aitarot/
 │       │   ├── AiTarotApplication.java
-│       │   ├── config/                      # ChatClient 与 Redis 序列化配置
+│       │   ├── config/                      # ChatClient 配置
 │       │   ├── controller/TarotController.java
 │       │   ├── model/
 │       │   │   ├── SpreadPositionMeanings.java  # 牌阵与牌位含义
-│       │   │   ├── DivinationSession.java   # 会话数据
 │       │   │   └── dto/                     # 请求对象
 │       │   ├── prompt/PromptTemplates.java  # 塔罗师人设与解读模板
 │       │   └── service/
-│       │       ├── SessionService.java      # Redis 会话读写
 │       │       └── TarotAiService.java      # 组装提示词与调用模型
 │       └── resources/application.yml
 ├── frontend/
@@ -147,8 +132,7 @@ AITarot/
 │   │       ├── QuestionInput.vue            # 输入问题
 │   │       ├── SpreadSelect.vue             # 选择牌阵
 │   │       ├── DrawResult.vue               # 抽牌与结果
-│   │       ├── chat.vue                     # 解读与追问
-│   │       └── cardsselect.vue              # 手动选牌页，未接入路由
+│   │       └── chat.vue                     # 解读与追问
 │   └── vite.config.js
 ├── .env.example
 └── CONFIG_GUIDE.md
@@ -156,7 +140,7 @@ AITarot/
 
 ## 当前限制
 
-- 追问时只把牌阵名称和当前这句话交给模型，还没有带上牌面、上一次解读和历史对话。Redis 中目前保存牌面和模型回复，不保存用户的追问。
+- 追问时会带上之前的全部对话，没有长度限制；对话太长、超出模型上限时，追问会返回错误提示。
 - 后端是流式返回，但页面会等全文收完后再分段逐字显示。
 - 牌库只有 22 张大阿卡纳，牌面以文字展示。
 

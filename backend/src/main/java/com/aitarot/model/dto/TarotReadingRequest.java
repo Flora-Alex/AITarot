@@ -7,7 +7,6 @@ import java.util.List;
 
 @Data
 public class TarotReadingRequest {
-    private String sessionId;
     private String question;
     private SpreadInfo spread;
     private List<TarotCard> cards;

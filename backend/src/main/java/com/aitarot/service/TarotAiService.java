@@ -1,7 +1,6 @@
 package com.aitarot.service;
 
 import com.aitarot.model.ChatMessage;
-import com.aitarot.model.DivinationSession;
 import com.aitarot.model.SpreadPositionMeanings;
 import com.aitarot.model.TarotCard;
 import com.aitarot.model.dto.TarotReadingRequest;
@@ -18,32 +17,19 @@ import java.util.List;
 public class TarotAiService {
 
     private final ChatClient chatClient;
-    private final SessionService sessionService;
 
-    public Flux<String> chat(String sessionId, String userMessage) {
-        DivinationSession session = getSessionOrThrow(sessionId);
-        session.getConversationHistory().add(new ChatMessage("user", userMessage));
-
-        String theme = session.getSelectedSpread() != null ? session.getSelectedSpread().getName() : "general";
-        return aiCall(PromptTemplates.QUESTION_GUIDANCE
-                .replace("{theme}", theme)
-                .replace("{userMessage}", userMessage))
-                .doOnComplete(() -> saveResponse(session));
+    public Flux<String> chat(String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards,
+                             List<ChatMessage> history, String userMessage) {
+        return aiCall(PromptTemplates.FOLLOW_UP
+                .replace("{question}", question)
+                .replace("{spreadName}", getSpreadName(spread))
+                .replace("{cardsInfo}", buildCardsInfo(spread, cards))
+                .replace("{history}", buildHistory(history))
+                .replace("{userMessage}", userMessage));
     }
 
-    public Flux<String> interpretTarot(String sessionId) {
-        DivinationSession session = getSessionOrThrow(sessionId);
-        return aiCall(buildPrompt(session))
-                .doOnComplete(() -> saveResponse(session));
-    }
-
-    public Flux<String> doTarotReading(String sessionId, String question,
-                                        TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
-        Flux<String> result = aiCall(buildPrompt(question, spread, cards));
-        return result.doOnComplete(() -> {
-            DivinationSession session = sessionService.getSession(sessionId);
-            if (session != null) saveResponse(session);
-        });
+    public Flux<String> doTarotReading(String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
+        return aiCall(buildPrompt(question, spread, cards));
     }
 
     private Flux<String> aiCall(String prompt) {
@@ -63,14 +49,20 @@ public class TarotAiService {
         }
     }
 
-    private String buildPrompt(DivinationSession session) {
-        return buildPrompt(session.getUserQuestion(), session.getSelectedSpread(), session.getSelectedCards());
+    private String buildPrompt(String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
+        return PromptTemplates.TAROT_READING
+                .replace("{question}", question)
+                .replace("{spreadName}", getSpreadName(spread))
+                .replace("{cardsInfo}", buildCardsInfo(spread, cards));
     }
 
-    private String buildPrompt(String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
+    private String getSpreadName(TarotReadingRequest.SpreadInfo spread) {
+        return spread != null ? spread.getName() : "未知牌阵";
+    }
+
+    private String buildCardsInfo(TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
         StringBuilder info = new StringBuilder();
         String spreadId = spread != null ? spread.getId() : "unknown";
-        String spreadName = spread != null ? spread.getName() : "未知牌阵";
 
         for (int i = 0; i < cards.size(); i++) {
             TarotCard card = cards.get(i);
@@ -78,20 +70,15 @@ public class TarotAiService {
                .append(card.getNameCn()).append(" (").append(card.getName()).append(") ")
                .append(card.isUpright() ? "【正位】" : "【逆位】").append("\n");
         }
-
-        return PromptTemplates.TAROT_READING
-                .replace("{question}", question)
-                .replace("{spreadName}", spreadName)
-                .replace("{cardsInfo}", info.toString());
+        return info.toString();
     }
 
-    private DivinationSession getSessionOrThrow(String sessionId) {
-        DivinationSession session = sessionService.getSession(sessionId);
-        if (session == null) throw new IllegalArgumentException("Session not found: " + sessionId);
-        return session;
-    }
-
-    private void saveResponse(DivinationSession session) {
-        // AI响应完成后会在Controller中保存
+    private String buildHistory(List<ChatMessage> history) {
+        StringBuilder info = new StringBuilder();
+        for (ChatMessage msg : history) {
+            info.append("user".equals(msg.getRole()) ? "用户：" : "Flora：")
+               .append(msg.getContent()).append("\n");
+        }
+        return info.toString();
     }
 }

@@ -10,11 +10,4 @@ import lombok.NoArgsConstructor;
 public class ChatMessage {
     private String role;
     private String content;
-    private long timestamp;
-
-    public ChatMessage(String role, String content) {
-        this.role = role;
-        this.content = content;
-        this.timestamp = System.currentTimeMillis();
-    }
 }

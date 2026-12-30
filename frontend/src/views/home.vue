@@ -32,41 +32,21 @@
       <p class="subtitle">探索你的内心，获得智慧的指引</p>
       <p class="subtitle-hint">一次神秘的旅程，从你开始...</p>
 
-      <button @click="startDivination" class="start-btn" :disabled="isLoading">
+      <button @click="startDivination" class="start-btn">
         <span class="btn-glow"></span>
-        <span class="btn-text">{{ isLoading ? '准备中...' : '开始占卜' }}</span>
+        <span class="btn-text">开始占卜</span>
       </button>
-
-      <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useSessionStore } from '../store/session'
-import { createSession } from '../api'
 
 const router = useRouter()
-const sessionStore = useSessionStore()
-const isLoading = ref(false)
-const errorMessage = ref('')
 
-const startDivination = async () => {
-  isLoading.value = true
-  errorMessage.value = ''
-
-  try {
-    const sessionId = await createSession()
-    sessionStore.setSessionId(sessionId)
-    router.push('/question')
-  } catch (error) {
-    console.error('启动失败:', error)
-    errorMessage.value = '无法连接到服务器，请确认后端已启动'
-  } finally {
-    isLoading.value = false
-  }
+const startDivination = () => {
+  router.push('/question')
 }
 </script>
 
@@ -227,22 +207,5 @@ const startDivination = async () => {
 .start-btn .btn-text {
   position: relative;
   z-index: 1;
-}
-
-.start-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.start-btn:disabled:hover .btn-glow {
-  opacity: 0;
-}
-
-.error {
-  color: var(--accent-rose);
-  margin-top: 1.5rem;
-  font-size: 0.85rem;
-  font-family: var(--font-body);
 }
 </style>
