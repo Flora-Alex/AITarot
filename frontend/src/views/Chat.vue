@@ -105,6 +105,8 @@
           <p class="suggestions-title">可以这样追问</p>
           <button v-for="text in suggestions" :key="text" type="button" class="suggestion" @click="fillSuggestion(text)">{{ text }}</button>
         </div>
+
+        <div ref="tailEl" :style="{ height: `${tailSpace}px` }"></div>
       </div>
     </div>
 
@@ -281,6 +283,7 @@ const request = async () => {
   const { signal } = controller
   failure.value = ''
   startWaiting()
+  if (pending) pinQuestion()
 
   let text
   try {
@@ -298,10 +301,11 @@ const request = async () => {
     // 离开这一页时取消的，不算失败
     if (signal.aborted) return
     failure.value = error.message
-    followBottom()
+    if (!pending) followBottom()
     return
   } finally {
     stopWaiting()
+    if (pending) fitTail()
   }
   // 已经离开了：可能重新抽了牌，迟到的回复不能混进去
   if (signal.aborted) return
@@ -314,16 +318,9 @@ const request = async () => {
   }
   // 先把全文存好，动效只管显示，中途离开也不会少字
   const from = messages.length
-  const wasAtBottom = isAtBottom()
   messages.push(...replies)
   startReveal(from)
-  if (!pending) {
-    expanded.value = false
-  } else if (wasAtBottom) {
-    // 把刚才的追问滚到最上面，从回答的开头往下读
-    await nextTick()
-    logEl.value?.children[from - 1].scrollIntoView({ block: 'start' })
-  }
+  if (!pending) expanded.value = false
 }
 
 /* ===== 出字的动效 ===== */
@@ -372,6 +369,8 @@ const shownMessages = computed(() => {
 
 /* ===== 滚动 ===== */
 
+const SLIM_HEIGHT = 56 // 收成一行的顶条连同下面的空，和样式里 .message 的 scroll-margin-top 一致
+
 const isAtBottom = () => {
   const { scrollTop, clientHeight, scrollHeight } = scroller.value
   return scrollHeight - scrollTop - clientHeight < 80
@@ -380,6 +379,26 @@ const isAtBottom = () => {
 const scrollToBottom = async () => {
   await nextTick()
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
+}
+
+// 追问时，把这句问话放到顶条下面，回答接着从头往下读。
+// 下面的内容不够一屏时，在最后留出空来，不然滚不上去
+const tailEl = ref(null)
+const tailSpace = ref(0)
+const fitTail = async () => {
+  await nextTick()
+  const index = sessionStore.messages.findLastIndex(msg => msg.role === 'user')
+  const question = logEl.value?.children[index]
+  if (!question) return
+  const below = tailEl.value.getBoundingClientRect().top - question.getBoundingClientRect().top
+  tailSpace.value = Math.max(0, scroller.value.clientHeight - SLIM_HEIGHT - below)
+  await nextTick()
+  return question
+}
+
+const pinQuestion = async () => {
+  const question = await fitTail()
+  question?.scrollIntoView({ block: 'start' })
 }
 
 // 往上翻着看的时候不打扰
@@ -415,7 +434,6 @@ const sendMessage = () => {
   messages.push({ role: 'user', content: inputMessage.value.trim() })
   inputMessage.value = ''
   request()
-  scrollToBottom()
 }
 
 const showSuggestions = computed(() =>

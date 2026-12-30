@@ -383,6 +383,9 @@ function goToChat() {
   font-size: 2rem;
   font-weight: 600;
   letter-spacing: 0.08em;
+  /* 只在空格和标点后面换行，不把一个词拆开 */
+  word-break: keep-all;
+  text-wrap: balance;
   margin-bottom: 0.8rem;
   color: var(--gold);
 }
@@ -627,11 +630,18 @@ function goToChat() {
   font-size: 1.8rem;
   font-weight: 600;
   letter-spacing: 0.1em;
+  word-break: keep-all;
+  text-wrap: balance;
   margin-bottom: 2rem;
   background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+@media (max-width: 480px) {
+  .spread-title { font-size: 1.6rem; }
+  .spread-name { font-size: 1.35rem; }
 }
 
 /* 牌阵：每个牌位按自己的 --x、--y 摆，大小按列数、行数和窗口算 */

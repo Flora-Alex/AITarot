@@ -78,6 +78,7 @@ let pointerX = 0
 let lensX = 0 // 放大的中心，相对于看得见的左边
 let power = 0 // 放大的程度，0 到 1
 let focused = -1
+let pressed = -1 // 鼠标按下去时正对着的是第几张
 let opened = calm ? 1 : 0
 let glide = 0 // 还要滚多远
 let scrollPos = 0
@@ -90,6 +91,8 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
 const approach = (dt, tau) => 1 - Math.exp(-dt / tau)
 const maxScroll = () => Math.max(0, content - view)
 const homeX = (i) => first + i * step
+// 横向位置 x 上正对着的是第几张，按没放大时的位置算
+const cardAt = (x) => clamp(Math.round((x - first) / step), 0, props.total - 1)
 
 function measure() {
   const center = content ? (deckEl.value.scrollLeft + view / 2) / content : 0.5
@@ -128,8 +131,7 @@ function place() {
   const lens = lensX + scroll
   const spread = opened < 0.5 ? 4 * opened ** 3 : 1 - (2 - 2 * opened) ** 3 / 2
 
-  const nearest = clamp(Math.round((lens - first) / step), 0, props.total - 1)
-  const nowFocused = power > 0.05 ? nearest : -1
+  const nowFocused = power > 0.05 ? cardAt(lens) : -1
   if (nowFocused !== focused) {
     cards[focused]?.removeAttribute('data-focused')
     cards[nowFocused]?.setAttribute('data-focused', '')
@@ -235,6 +237,10 @@ function onPointerMove(e) {
   if (e.pointerType === 'touch') return
   // 用键盘时牌在鼠标底下滑过，也会触发 pointermove，不算动了鼠标
   if (mode === 'key' && !e.movementX && !e.movementY) return
+  followMouse(e)
+}
+
+function followMouse(e) {
   mode = 'mouse'
   hovering = true
   pointerX = e.clientX - deckEl.value.getBoundingClientRect().left
@@ -242,10 +248,18 @@ function onPointerMove(e) {
 }
 
 function onPointerDown(e) {
-  if (e.pointerType !== 'touch') return
-  mode = 'touch'
-  glide = 0
-  wake()
+  if (e.pointerType === 'touch') {
+    mode = 'touch'
+    glide = 0
+    wake()
+    return
+  }
+  // 放大是慢慢追着鼠标走的，快速移过来马上点时还在半路。
+  // 所以按下去就定好是哪张，只看鼠标自己的位置，并让放大立刻对准它
+  followMouse(e)
+  const x = lensTarget()
+  pressed = x === null ? -1 : cardAt(x + deckEl.value.scrollLeft)
+  if (x !== null) lensX = x
 }
 
 function onPointerLeave() {
@@ -268,10 +282,11 @@ function onWheel(e) {
 }
 
 function onClick(e) {
-  if (opened < 1) return
-  // 用鼠标时，亮着的是哪张就选哪张；触屏和键盘，点到哪张就是哪张
-  const byMouse = mode === 'mouse' && e.detail > 0 && focused >= 0
-  const index = byMouse ? focused : Number(e.target.closest('.deck-card')?.dataset.index ?? -1)
+  // 同一处连点，只算第一下
+  if (opened < 1 || e.detail > 1) return
+  // 用鼠标时，选按下去时定好的那张；触屏和键盘，点到哪张就是哪张
+  const byMouse = mode === 'mouse' && e.detail > 0
+  const index = byMouse ? pressed : Number(e.target.closest('.deck-card')?.dataset.index ?? -1)
   if (index < 0 || props.away.has(index)) return
   emit('pick', index, cards[index].getBoundingClientRect())
 }
