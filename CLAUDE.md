@@ -44,6 +44,7 @@ backend/src/main/java/com/aitarot/
 
 frontend/src/
 ├── api/index.js                     # 后端 API 封装（fetch）
+├── brokenImages.js                  # 图加载失败时藏起来，联网后重新取
 ├── store/session.js                 # Pinia 状态管理
 ├── router/index.js                  # 路由定义
 ├── data/spreads.js                  # 牌阵清单（说明、牌位的名字和坐标），张数也从这里算

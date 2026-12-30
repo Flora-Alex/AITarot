@@ -166,6 +166,7 @@ AITarot/
 ├── frontend/
 │   ├── src/
 │   │   ├── api/index.js                     # 接口封装
+│   │   ├── brokenImages.js                  # 图加载失败时藏起来，联网后重新取
 │   │   ├── router/index.js
 │   │   ├── store/session.js                 # 占卜流程状态
 │   │   ├── store/cardPack.js                # 选中的牌包

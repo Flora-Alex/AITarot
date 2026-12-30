@@ -179,6 +179,7 @@ import { useSessionStore } from '../store/session'
 import { useCardPackStore } from '../store/cardPack'
 import { useWide } from '../composables/useWide'
 import { chat, submitTarotReading } from '../api'
+import { reloadBrokenImages } from '../brokenImages'
 
 const router = useRouter()
 const sessionStore = useSessionStore()
@@ -345,6 +346,9 @@ const request = async () => {
   }
   // 已经离开了：可能重新抽了牌，迟到的回复不能混进去
   if (signal.aborted) return
+
+  // 收到回复说明网络通了，之前没取到的牌面图再取一次
+  reloadBrokenImages()
 
   const cleaned = cleanText(text)
   const replies = (pending ? [{ role: 'assistant', content: cleaned }] : parseReading(cleaned)).filter(msg => msg.content)
