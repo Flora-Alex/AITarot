@@ -15,8 +15,8 @@
 
 | 牌阵 | 标识 | 张数 | 牌位 |
 | --- | --- | --- | --- |
-| 三张牌解析法 | `three-card` | 3 | 过去、现在、未来 |
-| 爱情大十字 | `love-cross` | 5 | 你的心情、对方的心态、现状、障碍、结果 |
+| 三张牌解析法（时间之流） | `three-card` | 3 | 过去、现在、未来 |
+| 爱情大十字 | `love-cross` | 5 | 你的心情、对方的态度、现状、周遭环境、结果 |
 
 ## 快速开始
 
@@ -151,7 +151,7 @@ AITarot/
 │       │   ├── model/
 │       │   │   ├── SpreadPositionMeanings.java  # 牌阵与牌位含义
 │       │   │   └── dto/                     # 请求对象
-│       │   ├── prompt/PromptTemplates.java  # 塔罗师人设与解读模板
+│       │   ├── prompt/PromptTemplates.java  # 塔罗师人设、解读模板、各牌阵的解读指引
 │       │   └── service/
 │       │       ├── TarotAiService.java      # 组装提示词与调用模型
 │       │       └── LocalCliService.java     # 调用本机的 AI 命令行

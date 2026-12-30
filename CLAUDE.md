@@ -35,7 +35,7 @@ backend/src/main/java/com/aitarot/
 │   ├── TarotCard.java               # 塔罗牌模型
 │   └── dto/                         # 请求 DTO
 ├── prompt/
-│   └── PromptTemplates.java         # AI Prompt 模板常量
+│   └── PromptTemplates.java         # AI Prompt 模板常量、各牌阵的解读指引
 └── service/
     ├── TarotAiService.java          # AI 调用核心逻辑
     └── LocalCliService.java         # 调用本机的 AI 命令行
@@ -88,6 +88,8 @@ cd frontend && npm install && npm run dev  # 端口 5173，/api 代理到 8081
 - SSE 端点返回 `Flux<String>`
 - 新增 API：先写 DTO → Controller → Service，DTO 放 `model/dto/`
 - Prompt 模板集中在 `PromptTemplates.java`，用 Java 文本块（`"""`）
+- 通用的解读要求只写在三段模板里；每个牌阵的读法写在 `PromptTemplates` 的 `SPREAD_GUIDES`，牌位写在 `SpreadPositionMeanings`，后端加牌阵时各加一份
+- 首次解读固定用【开场白】【牌面解读】【整体分析】【指引与建议】【结束语】五个标题，页面按它们分段；传给模型的牌位、正逆位不要带【】
 - 后端不保存占卜数据，问题、牌阵、牌和聊天记录都由前端随请求发来
 
 ## 环境配置

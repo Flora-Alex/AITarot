@@ -26,6 +26,7 @@ public class TarotAiService {
         return aiCall(PromptTemplates.FOLLOW_UP
                 .replace("{question}", question)
                 .replace("{spreadName}", getSpreadName(spread))
+                .replace("{spreadGuide}", PromptTemplates.getSpreadGuide(getSpreadId(spread)))
                 .replace("{cardsInfo}", buildCardsInfo(spread, cards))
                 .replace("{history}", buildHistory(history))
                 .replace("{userMessage}", userMessage));
@@ -63,6 +64,7 @@ public class TarotAiService {
         return PromptTemplates.TAROT_READING
                 .replace("{question}", question)
                 .replace("{spreadName}", getSpreadName(spread))
+                .replace("{spreadGuide}", PromptTemplates.getSpreadGuide(getSpreadId(spread)))
                 .replace("{cardsInfo}", buildCardsInfo(spread, cards));
     }
 
@@ -70,15 +72,19 @@ public class TarotAiService {
         return spread != null ? spread.getName() : "未知牌阵";
     }
 
+    private String getSpreadId(TarotReadingRequest.SpreadInfo spread) {
+        return spread != null && spread.getId() != null ? spread.getId() : "unknown";
+    }
+
     private String buildCardsInfo(TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {
         StringBuilder info = new StringBuilder();
-        String spreadId = spread != null ? spread.getId() : "unknown";
+        String spreadId = getSpreadId(spread);
 
         for (int i = 0; i < cards.size(); i++) {
             TarotCard card = cards.get(i);
             info.append(SpreadPositionMeanings.getPositionMeaning(spreadId, i)).append("：")
-               .append(card.getNameCn()).append(" (").append(card.getName()).append(") ")
-               .append(card.isUpright() ? "【正位】" : "【逆位】").append("\n");
+               .append(card.getNameCn())
+               .append(card.isUpright() ? "（正位）" : "（逆位）").append("\n");
         }
         return info.toString();
     }
