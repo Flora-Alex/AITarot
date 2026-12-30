@@ -15,10 +15,9 @@
       <div
         v-for="spread in spreads"
         :key="spread.id"
-        class="spread-card"
-        :class="{ selected: spread.id === selected.id }"
+        class="spread-card tap-box"
       >
-        <button type="button" class="spread-choice" :aria-pressed="spread.id === selected.id" @click="selected = spread">
+        <button type="button" class="spread-choice tap-target" :aria-pressed="spread.id === selected.id" @click="selected = spread">
           <span class="spread-preview"><SpreadPreview :spread="spread" /></span>
           <span class="spread-heading">
             <span class="spread-name">{{ spread.name }}</span>
@@ -45,7 +44,7 @@
 
     <div class="bottom">
       <p class="bottom-text" role="status">{{ ready ? `已选「${selected.name}」` : `先在「${selected.name}」里写下 A 和 B 两个选择` }}</p>
-      <button type="submit" class="start-btn" :disabled="!ready">下一步 · 去抽牌</button>
+      <button type="submit" class="start-btn tap tap-main tap-ready" :disabled="!ready">下一步 · 去抽牌</button>
     </div>
   </form>
 </template>
@@ -172,21 +171,11 @@ const startDraw = () => {
 }
 
 .spread-card {
+  --tap-press: 0.985;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid rgba(212, 168, 83, 0.15);
   border-radius: 14px;
-  background: rgba(22, 25, 42, 0.9);
-  transition: border-color 0.3s, background 0.3s;
-}
-
-.spread-card:hover { border-color: var(--gold-dim); }
-
-.spread-card.selected {
-  border-color: var(--gold);
-  background: #1f2030;
-  box-shadow: 0 0 25px rgba(212, 168, 83, 0.12);
 }
 
 .spread-choice {
@@ -196,13 +185,8 @@ const startDraw = () => {
   gap: 0.4rem;
   min-width: 0;
   padding: 1.1rem 0.8rem;
-  border: none;
   border-radius: inherit;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-body);
   text-align: left;
-  cursor: pointer;
 }
 
 .spread-preview {
@@ -223,8 +207,6 @@ const startDraw = () => {
   font-size: 1.1rem;
   font-weight: 600;
 }
-
-.selected .spread-name { color: var(--gold-light); }
 
 .spread-count {
   flex-shrink: 0;
@@ -314,23 +296,6 @@ const startDraw = () => {
   font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.15em;
-  background: transparent;
-  border: 1px solid var(--gold-dim);
-  border-radius: 0;
-  color: var(--gold);
-  cursor: pointer;
-  transition: all 0.4s;
-}
-
-.start-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.start-btn:hover:not(:disabled) {
-  border-color: var(--gold);
-  background: rgba(212, 168, 83, 0.08);
-  box-shadow: 0 0 25px rgba(212, 168, 83, 0.12);
 }
 
 /* 大屏：五个牌阵排成一行，一眼看全 */

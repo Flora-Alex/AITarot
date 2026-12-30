@@ -37,10 +37,7 @@
       <p class="subtitle">探索你的内心，获得智慧的指引</p>
       <p class="subtitle-hint">一次神秘的旅程，从你开始...</p>
 
-      <button @click="startDivination" class="start-btn">
-        <span class="btn-glow"></span>
-        <span class="btn-text">开始占卜</span>
-      </button>
+      <button @click="startDivination" class="start-btn tap tap-main">开始占卜</button>
     </div>
   </div>
 </template>
@@ -199,41 +196,10 @@ const startDivination = () => {
 }
 
 .start-btn {
-  position: relative;
   padding: 1.1rem 3.5rem;
   font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.2em;
-  background: transparent;
-  border: 1px solid var(--gold-dim);
-  border-radius: 0;
-  color: var(--gold);
-  cursor: pointer;
-  transition: all 0.4s;
-  overflow: hidden;
-}
-
-.start-btn .btn-glow {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(212, 168, 83, 0.08), rgba(212, 168, 83, 0.15));
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-
-.start-btn:hover .btn-glow {
-  opacity: 1;
-}
-
-.start-btn:hover {
-  border-color: var(--gold);
-  box-shadow: 0 0 30px rgba(212, 168, 83, 0.15), inset 0 0 30px rgba(212, 168, 83, 0.05);
-  transform: translateY(-2px);
-}
-
-.start-btn .btn-text {
-  position: relative;
-  z-index: 1;
 }
 
 /* 大屏：标题在中间，两边各一把牌 */

@@ -7,7 +7,7 @@
 
     <!-- 顶部标题栏 -->
     <header class="chat-header">
-      <button type="button" class="restart-btn" @click="restart">
+      <button type="button" class="restart-btn tap" @click="restart">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M19 12H5M12 19l-7-7 7-7"/>
         </svg>
@@ -36,7 +36,7 @@
             <span class="context-label">所问</span>
             <span class="context-text full">{{ sessionStore.question }}</span>
           </div>
-          <button v-else type="button" class="context-question" :aria-expanded="expanded" @click="toggleContext">
+          <button v-else type="button" class="context-question tap tap-plain" :aria-expanded="expanded" @click="toggleContext">
             <span class="context-label">所问</span>
             <span class="context-text" :class="{ full: expanded }">{{ sessionStore.question }}</span>
             <span class="context-brief" aria-hidden="true">{{ cardsBrief }}</span>
@@ -112,13 +112,13 @@
           <p class="failure-title">{{ hasReading ? '这句追问还没有回答' : '这次没有解读出来' }}</p>
           <p class="failure-text">{{ failure }}</p>
           <p class="failure-hint">{{ hasReading ? '可以再试一次，也可以在下面换个问法。' : '抽到的牌都还在，不用重新抽。' }}</p>
-          <button type="button" class="retry-btn" @click="request(); scroller.focus()">再试一次</button>
+          <button type="button" class="retry-btn tap tap-main" @click="request(); scroller.focus()">再试一次</button>
         </div>
 
         <!-- 首次解读出来以后，还没追问过时给几句现成的 -->
         <div v-if="showSuggestions" class="suggestions">
           <p class="suggestions-title">可以这样追问</p>
-          <button v-for="text in suggestions" :key="text" type="button" class="suggestion" @click="fillSuggestion(text)">{{ text }}</button>
+          <button v-for="text in suggestions" :key="text" type="button" class="suggestion tap" @click="fillSuggestion(text)">{{ text }}</button>
         </div>
 
         <div ref="tailEl" :style="{ height: `${tailSpace}px` }"></div>
@@ -127,7 +127,7 @@
 
     <!-- 输入区域 -->
     <div class="chat-input">
-      <button v-if="reveal" type="button" class="skip-btn" @click="stopReveal(); scroller.focus()">直接看全文</button>
+      <button v-if="reveal" type="button" class="skip-btn tap" @click="stopReveal(); scroller.focus()">直接看全文</button>
       <div class="input-wrapper">
         <textarea
           ref="inputEl"
@@ -140,7 +140,7 @@
         ></textarea>
         <button
           type="button"
-          class="send-btn"
+          class="send-btn tap tap-gold"
           aria-label="发送"
           @click="sendMessage"
           :disabled="!canSend"
@@ -156,8 +156,8 @@
       <h2 id="restart-title" class="restart-title">要重新占卜吗？</h2>
       <p class="restart-text">重新开始以后，这次的牌、解读和追问都不会保留。</p>
       <div class="restart-actions">
-        <button type="button" class="dialog-btn primary" autofocus @click="restartDialog.close()">继续看解读</button>
-        <button type="button" class="dialog-btn" @click="router.push('/')">重新占卜</button>
+        <button type="button" class="dialog-btn tap tap-main" autofocus @click="restartDialog.close()">继续看解读</button>
+        <button type="button" class="dialog-btn tap" @click="router.push('/')">重新占卜</button>
       </div>
     </dialog>
   </div>
@@ -629,20 +629,8 @@ button:focus-visible,
   min-height: 40px;
   padding: 0 0.9rem 0 0.7rem;
   border-radius: 20px;
-  border: 1px solid var(--midnight-border);
-  background: rgba(26, 31, 53, 0.6);
-  color: var(--text-primary);
-  font-family: var(--font-body);
   font-size: 0.85rem;
   white-space: nowrap;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.restart-btn:hover {
-  border-color: var(--gold-dim);
-  color: var(--gold);
-  background: rgba(212, 168, 83, 0.08);
 }
 
 .header-content {
@@ -716,20 +704,20 @@ button:focus-visible,
 }
 
 .context-question {
-  width: 100%;
+  --tap-press: 0.99;
   min-height: 40px;
-  padding: 0.5rem 0;
+  /* 指着时的底色比字宽出一点，字还和下面对齐 */
+  width: calc(100% + 1rem);
+  margin: 0 -0.5rem;
+  padding: 0.5rem calc(0.5rem - 1px);
   display: flex;
   align-items: baseline;
   gap: 0.6rem;
-  border: none;
-  background: transparent;
+  border-radius: 10px;
   color: var(--text-primary);
-  font-family: var(--font-body);
   font-size: 0.95rem;
   line-height: 1.6;
   text-align: left;
-  cursor: pointer;
 }
 
 .context-label {
@@ -1124,18 +1112,8 @@ button:focus-visible,
   margin-top: 0.8rem;
   min-height: 40px;
   padding: 0 1.5rem;
-  border: 1px solid var(--gold-dim);
   border-radius: 20px;
-  background: transparent;
-  color: var(--gold);
-  font-family: var(--font-body);
   font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.retry-btn:hover {
-  border-color: var(--gold);
-  background: rgba(212, 168, 83, 0.08);
 }
 
 /* ===== 可以这样追问 ===== */
@@ -1153,22 +1131,13 @@ button:focus-visible,
 }
 
 .suggestion {
+  --tap-press: 0.98;
   min-height: 40px;
   padding: 0.5rem 1rem;
-  border: 1px solid rgba(212, 168, 83, 0.25);
   border-radius: 12px;
-  background: rgba(22, 25, 42, 0.8);
-  color: var(--text-primary);
-  font-family: var(--font-body);
   font-size: 0.9rem;
   line-height: 1.5;
   text-align: left;
-  cursor: pointer;
-  transition: border-color 0.3s;
-}
-
-.suggestion:hover {
-  border-color: var(--gold);
 }
 
 /* ===== 输入区域 ===== */
@@ -1187,14 +1156,11 @@ button:focus-visible,
   margin-bottom: 0.6rem;
   min-height: 36px;
   padding: 0 1.2rem;
-  border: 1px solid var(--gold-dim);
   border-radius: 18px;
-  background: rgba(13, 16, 32, 0.95);
-  color: var(--gold);
-  font-family: var(--font-body);
+  /* 浮在正文上面，底下的字不能透过来 */
+  backdrop-filter: blur(8px);
   font-size: 0.85rem;
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .input-wrapper {
@@ -1235,26 +1201,12 @@ button:focus-visible,
 .send-btn {
   width: 44px;
   height: 44px;
+  --tap-press: 0.9;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--gold-dim), var(--gold));
-  border: none;
-  color: var(--midnight-deep);
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s;
   flex-shrink: 0;
-}
-
-.send-btn:hover:not(:disabled) {
-  transform: scale(1.08);
-  box-shadow: 0 0 20px rgba(212, 168, 83, 0.4);
-}
-
-.send-btn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
 }
 
 /* ===== 重新占卜前先问一句 ===== */
@@ -1293,22 +1245,8 @@ button:focus-visible,
 .dialog-btn {
   flex: 1;
   min-height: 44px;
-  border: 1px solid var(--midnight-border);
   border-radius: 22px;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-body);
   font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.dialog-btn.primary {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-.dialog-btn:hover {
-  background: rgba(212, 168, 83, 0.08);
 }
 
 /* ===== 窄屏 ===== */
@@ -1419,12 +1357,13 @@ button:focus-visible,
 
 .wide .context-question {
   flex-shrink: 0;
+  width: auto;
   max-height: 25cqh;
   overflow-y: auto;
+  margin: 0;
   padding: 0;
   gap: 0.8rem;
   font-size: 1.2rem;
-  cursor: auto;
 }
 
 .wide .context-label { font-size: 0.9rem; }

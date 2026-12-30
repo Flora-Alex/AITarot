@@ -169,6 +169,7 @@ AITarot/
 │   │   ├── router/index.js
 │   │   ├── store/session.js                 # 占卜流程状态
 │   │   ├── store/cardPack.js                # 选中的牌包
+│   │   ├── styles/tap.css                   # 能点的东西共用的样式
 │   │   ├── data/spreads.js                  # 牌阵清单：说明、牌位的名字和摆放位置
 │   │   ├── data/tarotCards.js               # 牌库
 │   │   ├── data/cardPacks.js                # 牌包清单

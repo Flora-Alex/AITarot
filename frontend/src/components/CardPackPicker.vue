@@ -2,7 +2,7 @@
   <div class="pack-picker">
     <button
       type="button"
-      class="pack-trigger"
+      class="pack-trigger tap"
       :class="{ compact }"
       aria-haspopup="dialog"
       :aria-label="`换牌面，现在是${store.current.name}`"
@@ -23,8 +23,7 @@
             v-for="pack in store.packs"
             :key="pack.id"
             type="button"
-            class="pack-option"
-            :class="{ current: pack.id === store.current.id }"
+            class="pack-option tap"
             :aria-pressed="pack.id === store.current.id"
             @click="store.select(pack.id)"
           >
@@ -41,7 +40,7 @@
           </button>
         </div>
 
-        <button type="button" class="pack-done" @click="dialogEl.close()">完成</button>
+        <button type="button" class="pack-done tap tap-main" @click="dialogEl.close()">完成</button>
       </div>
     </dialog>
   </div>
@@ -75,17 +74,9 @@ function show() {
   align-items: center;
   gap: 0.6rem;
   padding: 0.35rem 0.9rem 0.35rem 0.5rem;
-  border: 1px solid rgba(212, 168, 83, 0.25);
   border-radius: 8px;
-  background: rgba(22, 25, 42, 0.8);
-  color: var(--text-primary);
-  font-family: var(--font-body);
   font-size: 0.85rem;
-  cursor: pointer;
-  transition: border-color 0.3s;
 }
-
-.pack-trigger:hover { border-color: var(--gold); }
 
 .pack-trigger-back {
   width: 22px;
@@ -135,36 +126,27 @@ function show() {
 }
 
 .pack-list {
-  width: 100%;
+  width: calc(100% + 8px);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 0.8rem;
+  /* 四周多出 4px，给选项浮起来和发光留地方，不然会被切掉 */
+  margin: 0 -4px;
+  padding: 4px;
 }
 
 .pack-option {
+  --tap-press: 0.985;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.25rem;
   padding: 0.6rem;
-  border: 1px solid rgba(212, 168, 83, 0.12);
   border-radius: 10px;
-  background: rgba(26, 31, 53, 0.6);
-  color: inherit;
-  font-family: var(--font-body);
   text-align: left;
-  cursor: pointer;
-  transition: border-color 0.3s, background 0.3s;
-}
-
-.pack-option:hover { border-color: var(--gold-dim); }
-
-.pack-option.current {
-  border-color: var(--gold);
-  background: rgba(212, 168, 83, 0.08);
 }
 
 .pack-samples {
@@ -214,16 +196,9 @@ function show() {
 .pack-done {
   margin-top: 1rem;
   padding: 0.6rem 2.5rem;
-  border: 1px solid var(--gold-dim);
-  background: transparent;
-  color: var(--gold);
-  font-family: var(--font-body);
   font-size: 0.95rem;
   letter-spacing: 0.2em;
-  cursor: pointer;
 }
-
-.pack-done:hover { border-color: var(--gold); }
 
 /* 大屏：六套牌排成三列两行 */
 @media (min-width: 1100px) {

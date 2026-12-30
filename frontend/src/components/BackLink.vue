@@ -1,5 +1,5 @@
 <template>
-  <button type="button" class="back-link" @click="$router.push(to)">
+  <button type="button" class="back-link tap tap-plain" @click="$router.push(to)">
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M15 18l-6-6 6-6" />
     </svg>
@@ -19,16 +19,9 @@ defineProps({
   align-items: center;
   gap: 0.2rem;
   min-height: 40px;
-  padding: 0 0.6rem 0 0.2rem;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-body);
+  padding: 0 0.5rem 0 0.2rem;
+  border-radius: 20px;
   font-size: 0.875rem;
   white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.3s;
 }
-
-.back-link:hover { color: var(--gold); }
 </style>

@@ -33,7 +33,7 @@
       <div class="guide-actions">
         <CardPackPicker class="guide-pack" />
 
-        <button @click="handleShuffle" class="action-btn">
+        <button @click="handleShuffle" class="action-btn tap tap-main">
           开始洗牌
         </button>
       </div>
@@ -124,10 +124,10 @@
         @pick="pickCard"
       />
 
-      <button v-if="currentStep === 'pick'" @click="reveal" class="action-btn" :disabled="nextSlot >= 0 || flying.size > 0">
+      <button v-if="currentStep === 'pick'" @click="reveal" class="action-btn tap tap-main tap-ready" :disabled="nextSlot >= 0 || flying.size > 0">
         {{ positions.length > 1 ? `揭开这 ${positions.length} 张牌` : '揭开这张牌' }}
       </button>
-      <button v-else @click="goToChat" class="action-btn">
+      <button v-else @click="goToChat" class="action-btn tap tap-main">
         开始解读
       </button>
     </div>
@@ -353,26 +353,7 @@ function goToChat() {
   font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.2em;
-  background: transparent;
-  border: 1px solid var(--gold-dim);
-  border-radius: 0;
-  color: var(--gold);
-  cursor: pointer;
-  transition: all 0.4s;
-  position: relative;
   z-index: 1;
-}
-
-.action-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.action-btn:hover:not(:disabled) {
-  border-color: var(--gold);
-  background: rgba(212, 168, 83, 0.08);
-  box-shadow: 0 0 25px rgba(212, 168, 83, 0.12);
-  transform: translateY(-2px);
 }
 
 /* 指引页面 */
@@ -436,11 +417,6 @@ function goToChat() {
   background: rgba(22, 25, 42, 0.8);
   border: 1px solid rgba(212, 168, 83, 0.06);
   border-radius: 10px;
-  transition: border-color 0.3s;
-}
-
-.guide-item:hover {
-  border-color: rgba(212, 168, 83, 0.15);
 }
 
 .guide-number {
@@ -704,7 +680,13 @@ function goToChat() {
   align-items: center;
   justify-content: center;
   perspective: 800px;
-  transition: box-shadow 0.4s;
+  transition: box-shadow 0.4s, scale var(--tap-spring);
+}
+
+/* 按住已选的牌，牌跟着缩一下 */
+.slot-frame:has(.slot-undo:active) {
+  scale: 0.95;
+  transition-duration: 70ms;
 }
 
 .slot.next .slot-frame {
@@ -774,13 +756,23 @@ function goToChat() {
   border-radius: inherit;
   background: transparent;
   cursor: pointer;
+  transition: box-shadow 0.18s;
   -webkit-tap-highlight-color: transparent;
 }
 
-.slot-undo:hover,
-.slot-undo:focus-visible {
+.slot-undo:focus-visible,
+.slot-undo:active {
   outline: none;
   box-shadow: 0 0 0 2px var(--gold-light);
+}
+
+@media (hover: hover) {
+  .slot-undo:hover { box-shadow: 0 0 0 2px var(--gold-light); }
+
+  .slot-undo:hover .slot-undo-mark {
+    background: var(--gold);
+    color: var(--midnight-deep);
+  }
 }
 
 .slot-undo-mark {
@@ -795,6 +787,7 @@ function goToChat() {
   background: var(--midnight);
   color: var(--gold-light);
   font-size: 0.85rem;
+  transition: background-color 0.18s, color 0.18s;
 }
 
 .slot-card {
@@ -1055,5 +1048,7 @@ function goToChat() {
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
+
+  .slot-frame { scale: none !important; }
 }
 </style>

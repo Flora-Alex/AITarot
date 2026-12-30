@@ -9,8 +9,9 @@
       <h1 class="title">塔罗占卜</h1>
       <p class="subtitle">写下你的问题，选好牌阵，读完还可以接着问</p>
 
-      <div class="input-section">
+      <div ref="inputBox" class="input-section">
         <textarea
+          ref="inputEl"
           v-model="userQuestion"
           placeholder="你想问什么？写得具体一点，解读会更贴近你的情况"
           aria-label="你的问题"
@@ -23,7 +24,7 @@
             {{ question.length }}/200
             <span id="question-hint" class="char-hint" role="status">{{ missingChars > 0 ? `至少 ${MIN_LENGTH} 个字，还差 ${missingChars} 个` : '' }}</span>
           </span>
-          <button type="button" @click="handleContinue" class="continue-btn" :disabled="missingChars > 0">
+          <button type="button" @click="handleContinue" class="continue-btn tap tap-main tap-ready" :disabled="missingChars > 0">
             下一步 · 选牌阵
           </button>
         </div>
@@ -37,8 +38,7 @@
             v-for="category in categories"
             :key="category.id"
             type="button"
-            class="category-tag"
-            :class="{ active: currentCategory === category.id }"
+            class="category-tag tap"
             :aria-pressed="currentCategory === category.id"
             @click="selectCategory(category.id)"
           >
@@ -47,32 +47,36 @@
           </button>
         </div>
 
-        <div v-if="currentCategory" class="sub-tags">
-          <button
-            v-for="subTag in getCurrentSubTags"
-            :key="subTag"
-            type="button"
-            class="sub-tag"
-            :class="{ active: currentSubTag === subTag }"
-            :aria-pressed="currentSubTag === subTag"
-            @click="currentSubTag = subTag"
-          >
-            {{ subTag }}
-          </button>
-        </div>
+        <Transition name="swap" mode="out-in">
+          <div v-if="currentCategory" :key="currentCategory" class="sub-tags">
+            <button
+              v-for="subTag in getCurrentSubTags"
+              :key="subTag"
+              type="button"
+              class="sub-tag tap tap-plain"
+              :aria-pressed="currentSubTag === subTag"
+              @click="currentSubTag = subTag"
+            >
+              {{ subTag }}
+            </button>
+          </div>
+        </Transition>
 
-        <div v-if="currentCategory" class="question-list">
-          <button
-            v-for="(sample, index) in getQuestionList"
-            :key="index"
-            type="button"
-            class="question-item"
-            @click="userQuestion = sample"
-          >
-            <span class="question-icon" aria-hidden="true">✧</span>
-            <span class="question-text">{{ sample }}</span>
-          </button>
-        </div>
+        <Transition name="swap" mode="out-in">
+          <div v-if="currentCategory" :key="`${currentCategory}-${currentSubTag}`" class="question-list">
+            <button
+              v-for="(sample, index) in getQuestionList"
+              :key="index"
+              type="button"
+              class="question-item tap"
+              :aria-pressed="question === sample"
+              @click="fillSample(sample)"
+            >
+              <span class="question-icon" aria-hidden="true">{{ question === sample ? '✓' : '✧' }}</span>
+              <span class="question-text">{{ sample }}</span>
+            </button>
+          </div>
+        </Transition>
       </div>
     </div>
   </div>
@@ -222,6 +226,26 @@ const getQuestionList = computed(() => {
 function selectCategory(id) {
   currentCategory.value = id
   currentSubTag.value = subTags[id][0]
+}
+
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const inputBox = ref(null)
+const inputEl = ref(null)
+
+// 示例填进输入框：框亮一下，字从下面浮上来
+function fillSample(sample) {
+  userQuestion.value = sample
+  inputBox.value.animate(
+    {
+      borderColor: ['#e8c97a', 'rgba(212, 168, 83, 0.12)'],
+      backgroundColor: ['rgba(92, 74, 42, 0.9)', 'rgba(22, 25, 42, 0.9)']
+    },
+    { duration: 700, easing: 'ease-out' }
+  )
+  inputEl.value.animate(
+    { opacity: [0, 1], transform: [calm ? 'none' : 'translateY(10px)', 'none'] },
+    { duration: 280, easing: 'ease-out' }
+  )
 }
 
 function handleContinue() {
@@ -374,25 +398,8 @@ function handleContinue() {
   min-height: 44px;
   margin-left: auto;
   padding: 0 1.4rem;
-  font-family: var(--font-body);
   font-size: 1rem;
   letter-spacing: 0.08em;
-  background: transparent;
-  border: 1px solid var(--gold-dim);
-  color: var(--gold);
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.continue-btn:hover:not(:disabled) {
-  background: rgba(212, 168, 83, 0.1);
-  border-color: var(--gold);
-  box-shadow: 0 0 15px rgba(212, 168, 83, 0.15);
-}
-
-.continue-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .inspiration-section {
@@ -423,23 +430,7 @@ function handleContinue() {
   gap: 0.35rem;
   padding: 0.45rem 1rem;
   border-radius: 20px;
-  background: rgba(37, 43, 69, 0.6);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.3s;
-  border: 1px solid transparent;
   font-size: 0.85rem;
-}
-
-.category-tag:hover {
-  background: rgba(37, 43, 69, 0.9);
-  border-color: rgba(212, 168, 83, 0.15);
-}
-
-.category-tag.active {
-  background: rgba(212, 168, 83, 0.1);
-  border-color: rgba(212, 168, 83, 0.3);
-  color: var(--gold);
 }
 
 .tag-icon {
@@ -454,7 +445,6 @@ function handleContinue() {
 
 .tag-name {
   font-size: 0.85rem;
-  font-family: var(--font-body);
 }
 
 .sub-tags {
@@ -466,25 +456,8 @@ function handleContinue() {
 
 .sub-tag {
   padding: 0.4rem 0.75rem;
-  border: none;
   border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary);
   font-size: 0.85rem;
-  font-family: var(--font-body);
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.sub-tag:hover {
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
-}
-
-.sub-tag.active {
-  background: rgba(212, 168, 83, 0.1);
-  color: var(--gold);
-  font-weight: 600;
 }
 
 .question-list {
@@ -493,33 +466,36 @@ function handleContinue() {
   gap: 0.5rem;
 }
 
+/* 换分类、换子类：旧的先淡出，新的从下面浮上来 */
+.swap-leave-active { transition: opacity 0.1s ease-in; }
+.swap-enter-active { transition: opacity 0.22s ease-out, transform 0.22s ease-out; }
+.swap-leave-to,
+.swap-enter-from { opacity: 0; }
+.swap-enter-from { transform: translateY(8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .swap-enter-from { transform: none; }
+}
+
 .question-item {
+  --tap-press: 0.985;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.9rem 1.1rem;
-  background: rgba(255, 255, 255, 0.02);
   border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-  border: 1px solid transparent;
   text-align: left;
 }
 
-.question-item:hover {
-  background: rgba(212, 168, 83, 0.04);
-  border-color: rgba(212, 168, 83, 0.08);
-}
-
 .question-icon {
-  color: var(--gold-dim);
+  width: 1em;
+  color: var(--gold);
   font-size: 0.9rem;
+  text-align: center;
 }
 
 .question-text {
-  color: var(--text-primary);
   font-size: 0.9rem;
-  font-family: var(--font-body);
   line-height: 1.6;
 }
 

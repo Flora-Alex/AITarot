@@ -405,6 +405,7 @@ onUnmounted(() => {
   cursor: pointer;
   transform-origin: 50% 100%;
   will-change: transform;
+  transition: translate var(--tap-spring);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -416,10 +417,33 @@ onUnmounted(() => {
   border-radius: inherit;
   box-shadow: 0 0 0 2px var(--gold-light), 0 0 26px rgba(212, 168, 83, 0.55);
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s, background-color 0.12s;
 }
 
 .deck-card[data-focused]::after { opacity: 1; }
+
+/* 按下去：牌往下沉一点，暗一点。用鼠标和键盘时是正对着的那张，触屏上是手指按着的那张。
+   位置每一帧都在改 transform，所以这里用单独的 translate，两边不打架 */
+@media (hover: hover) {
+  .deck:not(.dim):active .deck-card[data-focused]:not(.away) {
+    translate: 0 9px;
+    transition-duration: 70ms;
+  }
+
+  .deck:not(.dim):active .deck-card[data-focused]:not(.away)::after { background: rgba(8, 11, 22, 0.35); }
+}
+
+@media (hover: none) {
+  .deck:not(.dim) .deck-card:active:not(.away) {
+    translate: 0 9px;
+    transition-duration: 70ms;
+  }
+
+  .deck:not(.dim) .deck-card:active:not(.away)::after {
+    background: rgba(8, 11, 22, 0.35);
+    opacity: 1;
+  }
+}
 
 .deck-card:focus { outline: none; }
 
@@ -436,4 +460,8 @@ onUnmounted(() => {
 }
 
 .deck-card.away:not(:focus-visible)::after { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .deck .deck-card { translate: none !important; }
+}
 </style>

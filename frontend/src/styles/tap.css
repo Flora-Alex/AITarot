@@ -1,0 +1,183 @@
+/* 能点的东西共用的手感：平时、指着、按下、选中、不能点，全站都从这里来。
+
+   按钮加 tap，再按用处加一个：
+     tap-main   这一页的主要按钮
+     tap-gold   整块金色的小按钮（发送）
+     tap-plain  平时没有底色和边框（返回、子类）
+     tap-ready  从不能点变成能点时亮一圈
+   选中看 aria-pressed，不能点看 disabled，不用另外加类。
+   一整张卡片跟着里面的按钮一起动时，卡片加 tap-box，按钮加 tap-target。
+
+   组件里只写大小、间距和圆角，不写颜色、边框色、阴影和位移。
+   东西越大，按下去缩得要越少，用 --tap-press 改。
+   选择器都包在 :where() 里，后写的盖过先写的，组件里的样式总能盖过这里。 */
+
+:root {
+  /* 松开时稍微弹过一点再停住 */
+  --tap-spring: 0.32s cubic-bezier(0.34, 1.6, 0.5, 1);
+}
+
+/* ===== 平时 ===== */
+:where(.tap, .tap-box) {
+  --tap-press: 0.96;
+  --tap-bg: rgba(37, 43, 69, 0.6);
+  --tap-line: rgba(212, 168, 83, 0.22);
+  --tap-ink: var(--text-primary);
+  /* 外面和里面各一层，两层都写全，变化时才能平滑过渡 */
+  --tap-shadow: 0 0 0 transparent, inset 0 0 0 transparent;
+  position: relative;
+  border: 1px solid var(--tap-line);
+  background-color: var(--tap-bg);
+  box-shadow: var(--tap-shadow);
+  color: var(--tap-ink);
+  transition:
+    scale var(--tap-spring),
+    translate var(--tap-spring),
+    background-color 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s,
+    color 0.18s;
+}
+
+:where(.tap, .tap-target) {
+  font-family: var(--font-body);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.tap-target) {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: inherit;
+}
+
+:where(.tap-main) {
+  --tap-bg: rgba(212, 168, 83, 0.12);
+  --tap-line: var(--gold);
+  --tap-ink: var(--gold-light);
+}
+
+:where(.tap-gold) {
+  --tap-bg: var(--gold);
+  --tap-line: var(--gold);
+  --tap-ink: var(--midnight-deep);
+}
+
+:where(.tap-plain) {
+  --tap-bg: transparent;
+  --tap-line: transparent;
+  --tap-ink: var(--text-secondary);
+}
+
+/* ===== 指着：浮起来一点。触屏没有这一步 ===== */
+@media (hover: hover) {
+  :where(.tap:hover, .tap-box:has(> .tap-target:hover)) {
+    --tap-bg: rgba(62, 69, 104, 0.8);
+    --tap-line: var(--gold-dim);
+    --tap-ink: var(--parchment);
+    --tap-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), inset 0 0 0 transparent;
+    translate: 0 -2px;
+  }
+
+  :where(.tap-main:hover) {
+    --tap-bg: rgba(212, 168, 83, 0.26);
+    --tap-line: var(--gold-light);
+    --tap-shadow: 0 6px 22px rgba(212, 168, 83, 0.25), inset 0 0 0 transparent;
+  }
+
+  :where(.tap-gold:hover) {
+    --tap-bg: var(--gold-light);
+    --tap-line: var(--gold-light);
+    --tap-ink: var(--midnight-deep);
+    --tap-shadow: 0 4px 18px rgba(212, 168, 83, 0.4), inset 0 0 0 transparent;
+  }
+
+  :where(.tap-plain:hover) {
+    --tap-bg: rgba(62, 69, 104, 0.45);
+    --tap-line: transparent;
+    --tap-shadow: 0 0 0 transparent, inset 0 0 0 transparent;
+    translate: none;
+  }
+}
+
+/* ===== 选中：金色的底、边和字 ===== */
+:where(.tap[aria-pressed='true'], .tap-box:has(> .tap-target[aria-pressed='true'])) {
+  --tap-bg: rgba(212, 168, 83, 0.16);
+  --tap-line: var(--gold);
+  --tap-ink: var(--gold-light);
+  --tap-shadow: 0 0 18px rgba(212, 168, 83, 0.16), inset 0 0 0 1px var(--gold);
+}
+
+@media (hover: hover) {
+  :where(.tap[aria-pressed='true']:hover, .tap-box:has(> .tap-target[aria-pressed='true']:hover)) {
+    --tap-bg: rgba(212, 168, 83, 0.24);
+  }
+}
+
+/* ===== 按下：缩一点、沉下去，边上压出暗影。进得快，松开时按上面的弹回来 ===== */
+:where(.tap:active, .tap-box:has(> .tap-target:active)) {
+  --tap-bg: rgba(13, 16, 32, 0.95);
+  --tap-line: var(--gold);
+  --tap-shadow: 0 0 0 transparent, inset 0 3px 10px rgba(0, 0, 0, 0.6);
+  scale: var(--tap-press);
+  translate: 0 1px;
+  transition-duration: 70ms;
+  transition-timing-function: ease-out;
+}
+
+:where(.tap-main:active, .tap[aria-pressed='true']:active, .tap-box:has(> .tap-target[aria-pressed='true']:active)) {
+  --tap-bg: rgba(212, 168, 83, 0.08);
+}
+
+:where(.tap-gold:active) {
+  --tap-bg: var(--gold-dim);
+  --tap-line: var(--gold-dim);
+  --tap-shadow: 0 0 0 transparent, inset 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ===== 不能点：灰的，指着和按下都没有反应 ===== */
+:where(.tap:disabled) {
+  --tap-bg: rgba(232, 223, 208, 0.04);
+  --tap-line: rgba(232, 223, 208, 0.18);
+  --tap-ink: rgba(232, 223, 208, 0.5);
+  --tap-shadow: 0 0 0 transparent, inset 0 0 0 transparent;
+  scale: none;
+  translate: none;
+  cursor: not-allowed;
+}
+
+:where(.tap-ready:not(:disabled)) {
+  animation: tapReady 0.7s ease-out;
+}
+
+@keyframes tapReady {
+  from { box-shadow: 0 0 0 0 rgba(232, 201, 122, 0.6); }
+  to { box-shadow: 0 0 0 0.9rem rgba(232, 201, 122, 0); }
+}
+
+/* 浮起或缩小时，点得到的范围不跟着变小：不然鼠标停在边上会来回抖，按在边上会点不中 */
+:where(.tap, .tap-target)::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+}
+
+@media (hover: hover) {
+  :where(.tap, .tap-target):hover::after { bottom: -4px; }
+}
+
+:where(.tap, .tap-target):active::after {
+  --more: calc((1 - 1 / var(--tap-press)) * 60%);
+  inset: calc(var(--more) - 4px) calc(var(--more) - 1px);
+}
+
+/* 系统设了“减少动态效果”：不动位置和大小，只变颜色 */
+@media (prefers-reduced-motion: reduce) {
+  :where(.tap, .tap-box) {
+    scale: none;
+    translate: none;
+    animation: none;
+  }
+}

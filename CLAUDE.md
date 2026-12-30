@@ -50,6 +50,7 @@ frontend/src/
 ├── data/tarotCards.js               # 牌库，id 也是牌面图的文件名
 ├── data/cardPacks.js                # 牌包清单；图在 assets/card-packs/<id>/，加法见 README
 ├── store/cardPack.js                # 选中的牌包，记在 localStorage
+├── styles/tap.css                   # 能点的东西共用的样式：平时、指着、按下、选中、不能点
 ├── components/CardDeck.vue          # 可以挑选的一排牌（放大、滚动）
 ├── components/CardPackPicker.vue    # 选择牌包
 ├── components/SpreadPreview.vue     # 牌阵摆法的缩小图
@@ -89,6 +90,7 @@ cd frontend && npm install && npm run dev  # 端口 5173，/api 代理到 8081
 ### 前端
 - 统一使用 `<script setup>` + Composition API
 - 组件文件用 PascalCase 命名（如 `QuestionInput.vue`）
+- 能点的东西都用 `styles/tap.css` 里的 `tap` 类，组件里只写大小、间距和圆角，不另写指着和按下的样子
 - 样式用 `<style scoped>`，深色主题配色方案（#1a1a2e 背景，#667eea/#764ba2 渐变强调）
 - HTTP 请求用原生 fetch，不要切换到 axios
 - SSE 流式读取：`response.body.getReader()` + `TextDecoder`
