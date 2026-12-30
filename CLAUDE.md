@@ -15,7 +15,7 @@
 
 ### 前端
 - Vue 3 `<script setup>` Composition API / Vite 5
-- Vue Router 4（路由懒加载）/ Pinia（Composition API 风格 store）
+- Vue Router 4（五个页面一起加载，不懒加载）/ Pinia（Composition API 风格 store）
 - 原生 fetch（非 axios，用于 SSE 流式读取）
 - 深色主题，紫色/粉色渐变配色
 
@@ -55,6 +55,8 @@ frontend/src/
 ├── components/CardPackPicker.vue    # 选择牌包
 ├── components/SpreadPreview.vue     # 牌阵摆法的缩小图
 ├── components/BackLink.vue          # 返回上一步
+├── components/OptionFields.vue      # 二选一的两个输入框
+├── composables/useWide.js           # 窗口够不够宽，用不用大屏的版式
 └── views/                           # 页面组件（统一 PascalCase）
     ├── Home.vue                     # 首页
     ├── QuestionInput.vue            # 问题输入（6大分类18子类预设）

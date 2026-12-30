@@ -178,6 +178,8 @@ AITarot/
 │   │   ├── components/CardPackPicker.vue    # 选择牌包
 │   │   ├── components/SpreadPreview.vue     # 牌阵摆法的缩小图
 │   │   ├── components/BackLink.vue          # 返回上一步
+│   │   ├── components/OptionFields.vue      # 二选一的两个输入框
+│   │   ├── composables/useWide.js           # 判断用不用大屏的版式
 │   │   └── views/
 │   │       ├── Home.vue                     # 首页
 │   │       ├── QuestionInput.vue            # 输入问题

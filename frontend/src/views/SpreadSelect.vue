@@ -18,7 +18,7 @@
         class="spread-card tap-box"
       >
         <button type="button" class="spread-choice tap-target" :aria-pressed="spread.id === selected.id" @click="selected = spread">
-          <span class="spread-preview"><SpreadPreview :spread="spread" /></span>
+          <span class="spread-preview" :style="{ '--grow': growOf(spread) }"><SpreadPreview :spread="spread" /></span>
           <span class="spread-heading">
             <span class="spread-name">{{ spread.name }}</span>
             <span class="spread-count">{{ spread.cardCount }} 张</span>
@@ -27,34 +27,30 @@
           <span class="spread-description">{{ spread.description }}</span>
         </button>
 
-        <!-- 二选一要先写清两个选择 -->
-        <div v-if="spread.options && spread.id === selected.id" class="option-fields">
-          <label class="option-field">
-            <span class="option-label">选择 A</span>
-            <input v-model="optionA" class="option-input" maxlength="30" placeholder="比如：接受外地的工作" />
-          </label>
-          <label class="option-field">
-            <span class="option-label">选择 B</span>
-            <input v-model="optionB" class="option-input" maxlength="30" placeholder="比如：留在现在的公司" />
-          </label>
+        <!-- 二选一要先写清两个选择。大屏上放在底下那一栏里 -->
+        <div v-if="!wide && spread.options && spread.id === selected.id" ref="optionsEl" class="card-options">
+          <OptionFields v-model:a="optionA" v-model:b="optionB" />
           <p class="option-tip">各写一句，最多 30 个字</p>
         </div>
       </div>
     </div>
 
-    <div class="bottom">
+    <div ref="bottomEl" class="bottom">
       <p class="bottom-text" role="status">{{ ready ? `已选「${selected.name}」` : `先在「${selected.name}」里写下 A 和 B 两个选择` }}</p>
+      <OptionFields v-if="wide && selected.options" v-model:a="optionA" v-model:b="optionB" class="bottom-options" />
       <button type="submit" class="start-btn tap tap-main tap-ready" :disabled="!ready">下一步 · 去抽牌</button>
     </div>
   </form>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
 import { spreads, defaultSpread } from '../data/spreads'
+import { useWide } from '../composables/useWide'
 import BackLink from '../components/BackLink.vue'
+import OptionFields from '../components/OptionFields.vue'
 import SpreadPreview from '../components/SpreadPreview.vue'
 
 const router = useRouter()
@@ -66,6 +62,22 @@ const optionA = ref(sessionStore.optionA)
 const optionB = ref(sessionStore.optionB)
 
 const ready = computed(() => !selected.value.options || Boolean(optionA.value.trim() && optionB.value.trim()))
+
+// 大屏上预览里的牌画多大，是五张牌阵的几倍
+const growOf = ({ rows, cols }) => rows > 1 ? 1 : cols > 1 ? 1.2 : 2.2
+
+const wide = useWide()
+const optionsEl = ref(null) // 在 v-for 里，是数组
+const bottomEl = ref(null)
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// 选了二选一，卡片里多出两个输入框：滚到两个都看得见，不被底下那一栏挡住
+watch(selected, () => {
+  const el = optionsEl.value?.[0]
+  if (!el) return
+  el.style.scrollMarginBottom = `${bottomEl.value.offsetHeight}px`
+  el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' })
+}, { flush: 'post' })
 
 const save = () => {
   sessionStore.setSelectedSpread(selected.value)
@@ -225,46 +237,10 @@ const startDraw = () => {
   color: var(--text-secondary);
 }
 
-.option-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 0 0.8rem 1.1rem;
-}
-
-.option-field {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-}
-
-.option-label {
-  flex-shrink: 0;
-  font-size: 0.9rem;
-  color: var(--gold);
-}
-
-.option-input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid rgba(212, 168, 83, 0.3);
-  border-radius: 6px;
-  background: var(--midnight);
-  color: var(--text-primary);
-  font-family: var(--font-body);
-  font-size: 1rem;
-}
-
-.option-input::placeholder { color: var(--text-muted); }
-
-.option-input:focus {
-  outline: none;
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold);
-}
+.card-options { padding: 0 0.8rem 1.1rem; }
 
 .option-tip {
+  margin-top: 0.6rem;
   font-size: 0.8rem;
   color: var(--text-muted);
 }
@@ -312,41 +288,62 @@ const startDraw = () => {
   .asked { font-size: 1rem; }
 
   .spread-list {
-    /* 矮窗口里牌小一点，一屏放得下 */
-    --preview-card: clamp(1.875rem, calc((100vh - 540px) * 0.135), 3.2rem);
-    flex: 1;
-    max-height: 46rem;
-    margin: 0.7rem 0;
+    /* 五张牌阵里一张牌的宽度。矮窗口里小一点，一屏放得下 */
+    --unit: clamp(1.875rem, calc((100vh - 540px) * 0.17), min(4rem, 4.2vw));
+    margin: auto 0;
+    padding: 0.7rem 0;
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  .spread-choice { padding: 1.1rem 1rem; }
+  .spread-choice { padding: 1rem 1rem 1.1rem; }
 
-  /* 都按三行的牌阵留高度，五个名字才在同一条线上 */
+  /* 五个一样大的框，牌阵摆在正中，名字也就在同一条线上。
+     高度按三行的牌阵算，只有一行的，牌画大一点 */
   .spread-preview {
+    --preview-card: calc(var(--unit) * var(--grow));
     flex: none;
-    height: calc((var(--preview-card) * 1.5 + 1.6875rem) * 3 + 0.6rem);
+    height: calc((var(--unit) * 1.5 + 1.6875rem) * 3 + 1.2rem);
+    margin: 0 -0.6rem 0.8rem;
+    border: 1px solid rgba(212, 168, 83, 0.12);
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, rgba(212, 168, 83, 0.07), rgba(8, 11, 22, 0.55) 75%);
   }
 
-  .option-fields { padding: 0 1rem 1.1rem; }
-
-  .bottom {
-    margin-left: -2rem;
-    margin-right: -2rem;
+  .spread-name {
+    font-size: 1.15rem;
+    /* 只在空格和标点后面换行，不把一个词拆开 */
+    word-break: keep-all;
+    text-wrap: balance;
   }
+
+  .spread-description { font-size: 0.9rem; }
+
+  .bottom { margin: 0 -2rem; }
 
   .bottom-text { font-size: 1rem; }
+
+  .bottom-options {
+    flex-direction: row;
+    gap: 1.2rem;
+    animation: optionsIn 0.3s ease-out;
+  }
+
+  .bottom-options :deep(.option-input) {
+    flex: none;
+    width: 13rem;
+  }
 }
 
-/* 一列不到 250px 时，“选择 A”放到输入框上面，框里的例子才写得下 */
-@media (min-width: 1200px) and (max-width: 1399px) {
-  /* 三个牌位名字挨得近，两边多让一点 */
-  .spread-preview { margin-left: -0.6rem; margin-right: -0.6rem; }
+@media (min-width: 1200px) and (max-height: 800px) {
+  .spread-list { padding: 0.4rem 0; }
+  .spread-description { font-size: 0.85rem; }
+}
 
-  .option-field {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.2rem;
-  }
+@keyframes optionsIn {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-options { animation: none; }
 }
 </style>

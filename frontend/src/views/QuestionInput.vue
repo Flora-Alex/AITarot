@@ -499,7 +499,7 @@ function handleContinue() {
   line-height: 1.6;
 }
 
-/* 大屏：左边是标题和输入，右边是灵感，两栏一样高 */
+/* 大屏：右边是灵感，左边的标题和输入对着它上下居中 */
 @media (min-width: 1100px) {
   .question-container {
     align-items: center;
@@ -510,12 +510,14 @@ function handleContinue() {
     max-width: var(--page-w);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: 1fr auto auto auto 1fr;
     grid-template-areas:
+      '. inspiration'
       'title inspiration'
       'subtitle inspiration'
-      'input inspiration';
-    column-gap: 2rem;
+      'input inspiration'
+      '. inspiration';
+    column-gap: 2.5rem;
   }
 
   .title {
@@ -534,13 +536,15 @@ function handleContinue() {
 
   .input-section {
     grid-area: input;
-    display: flex;
-    flex-direction: column;
     margin-bottom: 0;
   }
 
+  /* 平时五行高，写多了跟着长到八行；不认识 field-sizing 的浏览器里，写多了在框里滚 */
   .question-textarea {
-    flex: 1;
+    display: block;
+    field-sizing: content;
+    min-height: calc(1.7em * 5);
+    max-height: calc(1.7em * 8);
     font-size: 1.25rem;
   }
 
@@ -562,13 +566,14 @@ function handleContinue() {
   .category-tags {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-bottom: 1.4rem;
+    margin-bottom: 1.6rem;
   }
 
   .category-tag {
+    flex-direction: column;
     justify-content: center;
-    gap: 0.6rem;
-    min-height: 4.2rem;
+    gap: 0.4rem;
+    min-height: 6rem;
     padding: 0 0.6rem;
     border-radius: 12px;
   }
@@ -580,7 +585,7 @@ function handleContinue() {
 
   .tag-name { font-size: 1.05rem; }
 
-  .sub-tags { margin-bottom: 1.4rem; }
+  .sub-tags { margin-bottom: 1.6rem; }
 
   .sub-tag {
     min-height: 2.6rem;
@@ -588,16 +593,20 @@ function handleContinue() {
     font-size: 1rem;
   }
 
-  /* 按最多的四句留好高度，换分类时两栏不会跟着变高变矮 */
+  /* 四句排成两行两列，三句时第三句占一整行，两句时一句一行。
+     总是正好两行，不留空位，换分类时高度也不变 */
   .question-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 5.6rem);
     gap: 0.6rem;
-    min-height: calc(4.1rem * 4 + 0.6rem * 3);
   }
 
-  .question-item {
-    min-height: 4.1rem;
-    padding: 0.6rem 1.3rem;
-  }
+  .question-item { padding: 0.6rem 1.2rem; }
+
+  .question-item:last-child:nth-child(odd),
+  .question-item:first-child:nth-last-child(2),
+  .question-item:first-child:nth-last-child(2) + .question-item { grid-column: 1 / -1; }
 
   .question-text { font-size: 1.05rem; }
 }

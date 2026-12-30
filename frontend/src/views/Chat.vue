@@ -22,7 +22,18 @@
     </header>
 
     <!-- 消息区域。出字时点一下就直接看全文 -->
-    <div ref="scroller" class="chat-messages" tabindex="0" aria-label="解读和追问" @scroll="onScroll" @click="stopReveal">
+    <div
+      ref="scroller"
+      class="chat-messages"
+      tabindex="0"
+      aria-label="解读和追问"
+      @scroll="onScroll"
+      @wheel.passive="unpin"
+      @touchmove.passive="unpin"
+      @keydown="unpin"
+      @pointerdown.self="unpin"
+      @click="stopReveal"
+    >
       <!-- 这次占卜的问题和牌。大屏上固定在左边，牌按牌阵的形状摆开；
            窄屏上一直贴在顶上，往下滚时只留一行。它浮在消息上面，收起展开时正文不会跳 -->
       <div class="context-dock">
@@ -166,6 +177,7 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
 import { useCardPackStore } from '../store/cardPack'
+import { useWide } from '../composables/useWide'
 import { chat, submitTarotReading } from '../api'
 
 const router = useRouter()
@@ -176,13 +188,7 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const hasReading = computed(() => sessionStore.messages.length > 0)
 
 // 窗口够宽时分左右两栏，样式都写在 .wide 下面
-const wideQuery = window.matchMedia('(min-width: 1200px)')
-const wide = ref(wideQuery.matches)
-const updateWide = () => {
-  wide.value = wideQuery.matches
-  // 变窄以后，顶上那块先按没滚过算，好重新量它的高度
-  scrolled.value = false
-}
+const wide = useWide()
 
 /* ===== 问题和牌 ===== */
 
@@ -225,9 +231,18 @@ const onScroll = () => {
 }
 
 // 正文上面留出它没收起时的高度；收起以后不跟着变
-const contextObserver = new ResizeObserver(() => {
+const measureContext = () => {
   if (!wide.value && !scrolled.value) contextHeight.value = contextEl.value.offsetHeight
-})
+}
+
+// 两种版式互换以后，顶上那块先展开量一次高度，再按滚到了哪决定收不收
+watch(wide, async () => {
+  scrolled.value = false
+  await nextTick()
+  measureContext()
+  onScroll()
+  keepPlace()
+}, { flush: 'post' })
 
 /* ===== 解读和追问 ===== */
 
@@ -326,7 +341,7 @@ const request = async () => {
     return
   } finally {
     stopWaiting()
-    if (pending) fitTail()
+    if (pending) keepPlace()
   }
   // 已经离开了：可能重新抽了牌，迟到的回复不能混进去
   if (signal.aborted) return
@@ -400,9 +415,11 @@ const scrollToBottom = async () => {
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
 }
 
-// 追问时，把这句问话放到顶条下面，回答接着从头往下读。
-// 下面的内容不够一屏时，在最后留出空来，不然滚不上去
+// 追问时，把这句问话放到这一栏的顶上，回答接着从头往下读。
+// 下面的内容不够一屏时，在最后留出空来，不然滚不上去。
+// 之后回答出来了、窗口变了，都让它停在那里，直到用户自己滚
 const tailEl = ref(null)
+let pinned = false
 const tailSpace = ref(0)
 const fitTail = async () => {
   await nextTick()
@@ -418,9 +435,18 @@ const fitTail = async () => {
 }
 
 const pinQuestion = async () => {
+  pinned = true
   const question = await fitTail()
-  question?.scrollIntoView({ block: 'start' })
+  if (pinned) question?.scrollIntoView({ block: 'start' })
 }
+
+const unpin = () => { pinned = false }
+const keepPlace = () => pinned ? pinQuestion() : fitTail()
+
+const sizeObserver = new ResizeObserver(() => {
+  measureContext()
+  keepPlace()
+})
 
 // 往上翻着看的时候不打扰
 const followBottom = () => {
@@ -436,7 +462,8 @@ const canSend = computed(() => hasReading.value && !isLoading.value && inputMess
 // 跟着内容长高，最多三行由样式里的 max-height 管
 watch(inputMessage, () => {
   inputEl.value.style.height = 'auto'
-  inputEl.value.style.height = `${inputEl.value.scrollHeight}px`
+  // scrollHeight 取整过，多给 1px，免得差零点几像素也冒出滚动条
+  inputEl.value.style.height = `${inputEl.value.scrollHeight + 1}px`
 }, { flush: 'post' })
 
 const onEnter = (event) => {
@@ -501,8 +528,7 @@ const icons = {
 }
 
 onMounted(() => {
-  wideQuery.addEventListener('change', updateWide)
-  contextObserver.observe(contextEl.value)
+  for (const el of [contextEl, scroller, logEl]) sizeObserver.observe(el.value)
   if (!hasReading.value) {
     request()
   } else if (sessionStore.messages.at(-1).role === 'user') {
@@ -516,8 +542,7 @@ onUnmounted(() => {
   controller?.abort()
   clearInterval(waitTimer)
   cancelAnimationFrame(revealFrame)
-  contextObserver.disconnect()
-  wideQuery.removeEventListener('change', updateWide)
+  sizeObserver.disconnect()
 })
 </script>
 
