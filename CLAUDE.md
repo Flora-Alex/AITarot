@@ -91,7 +91,7 @@ cd frontend && npm install && npm run dev  # 端口 5173，/api 代理到 8081
 - 新增 API：先写 DTO → Controller → Service，DTO 放 `model/dto/`
 - Prompt 模板集中在 `PromptTemplates.java`，用 Java 文本块（`"""`）
 - 通用的解读要求只写在三段模板里；每个牌阵的读法写在 `PromptTemplates` 的 `SPREAD_GUIDES`，牌位写在 `SpreadPositionMeanings`，后端加牌阵时各加一份
-- 首次解读固定用【开场白】【牌面解读】【整体分析】【指引与建议】【结束语】五个标题，页面按它们分段；传给模型的牌位、正逆位不要带【】
+- 首次解读固定用【开场白】【牌面解读】【整体分析】【指引与建议】【结束语】五个标题，单张只用【牌面解读】【指引与建议】【结束语】三个，页面按它们分段；传给模型的牌位、正逆位不要带【】
 - 不合格的请求在 `TarotRequestValidator` 里挡掉，回 400 和一句中文说明，不调用 AI
 - 不要对所有来源开放跨域。前端代理会把页面的 `Origin` 原样转来，所以默认是不注册跨域规则，而不是拒绝所有带 `Origin` 的请求
 - 后端不保存占卜数据，问题、牌阵、牌和聊天记录都由前端随请求发来

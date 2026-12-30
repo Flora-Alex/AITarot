@@ -31,7 +31,8 @@ public class TarotAiService {
     }
 
     public Flux<String> doTarotReading(TarotReadingRequest request) {
-        return aiCall(fillReading(PromptTemplates.TAROT_READING, request));
+        return aiCall(fillReading(PromptTemplates.TAROT_READING, request)
+                .replace("{sections}", PromptTemplates.getSections(request.getSpread().getId())));
     }
 
     private Flux<String> aiCall(String prompt) {
