@@ -10,6 +10,7 @@
 - Java 17 / Spring Boot 3.2.5 / Maven
 - Spring AI 1.0.0-M5（OpenAI 兼容接口，接入 DeepSeek v4 Flash）
 - Lombok（@Data, @RequiredArgsConstructor 等）
+- 可选：调用本机的 Claude Code / Codex 命令行出解读，代替 DeepSeek
 - Project Reactor Flux（SSE 流式响应）
 
 ### 前端
@@ -24,7 +25,8 @@
 backend/src/main/java/com/aitarot/
 ├── AiTarotApplication.java          # 启动类
 ├── config/
-│   └── SpringAiConfig.java          # ChatClient Bean 配置
+│   ├── SpringAiConfig.java          # ChatClient Bean 配置
+│   └── TarotAiProperties.java       # 解读来源的设置（tarot.ai）
 ├── controller/
 │   └── TarotController.java         # REST API（/api/tarot）
 ├── model/
@@ -35,7 +37,8 @@ backend/src/main/java/com/aitarot/
 ├── prompt/
 │   └── PromptTemplates.java         # AI Prompt 模板常量
 └── service/
-    └── TarotAiService.java          # AI 调用核心逻辑
+    ├── TarotAiService.java          # AI 调用核心逻辑
+    └── LocalCliService.java         # 调用本机的 AI 命令行
 
 frontend/src/
 ├── api/index.js                     # 后端 API 封装（fetch）
@@ -89,7 +92,8 @@ cd frontend && npm install && npm run dev  # 端口 5173，/api 代理到 8081
 
 ## 环境配置
 
-- AI：`backend/src/main/resources/application.yml` 中配置 DeepSeek API Key
+- AI：默认用 DeepSeek，密钥来自环境变量或 `backend/.env` 的 `DEEPSEEK_API_KEY`；`TAROT_AI_PROVIDER` 设为 `claude` 或 `codex` 时改用本机的命令行，不需要密钥
+- 本机命令行能读写文件、跑命令，改 `LocalCliService` 时保持：工具和会话保存关闭、空的临时文件夹、用户填的内容只走标准输入、环境变量只传必要的
 - 前端代理：`vite.config.js` 中 `/api` → `http://localhost:8081`
 
 ## 已知问题

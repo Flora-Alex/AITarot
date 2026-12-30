@@ -1,5 +1,6 @@
 package com.aitarot.service;
 
+import com.aitarot.config.TarotAiProperties;
 import com.aitarot.model.ChatMessage;
 import com.aitarot.model.SpreadPositionMeanings;
 import com.aitarot.model.TarotCard;
@@ -17,6 +18,8 @@ import java.util.List;
 public class TarotAiService {
 
     private final ChatClient chatClient;
+    private final LocalCliService localCliService;
+    private final TarotAiProperties properties;
 
     public Flux<String> chat(String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards,
                              List<ChatMessage> history, String userMessage) {
@@ -34,11 +37,7 @@ public class TarotAiService {
 
     private Flux<String> aiCall(String prompt) {
         try {
-            return chatClient.prompt()
-                    .system(PromptTemplates.SYSTEM_ROLE)
-                    .user(prompt)
-                    .stream()
-                    .content()
+            return ask(prompt)
                     .onErrorResume(e -> {
                         System.err.println("AI调用失败: " + e.getMessage());
                         return Flux.just("\n\n(连接AI服务时出现问题，请稍后重试)");
@@ -47,6 +46,17 @@ public class TarotAiService {
             System.err.println("AI异常: " + e.getMessage());
             return Flux.just("\n\n(AI服务暂时不可用)");
         }
+    }
+
+    private Flux<String> ask(String prompt) {
+        if (properties.provider() != TarotAiProperties.Provider.DEEPSEEK) {
+            return localCliService.ask(PromptTemplates.SYSTEM_ROLE, prompt);
+        }
+        return chatClient.prompt()
+                .system(PromptTemplates.SYSTEM_ROLE)
+                .user(prompt)
+                .stream()
+                .content();
     }
 
     private String buildPrompt(String question, TarotReadingRequest.SpreadInfo spread, List<TarotCard> cards) {

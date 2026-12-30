@@ -20,7 +20,7 @@
 - **前端框架：** Vue 3 或 React。
 - **动画库：** 抛硬币和抽牌可以使用 `Framer Motion` (React) 或 `GSAP`。如果需要真实的 3D 硬币，可以引入 `Three.js`。
 - **后端框架：** Spring Boot 3.x。
-- **AI 接入层：** **Spring AI**。利用其统一的 `ChatClient` 接口，可以无缝切换底层大模型（如 OpenAI、智谱、百川等），并使用 `PromptTemplate` 管理复杂的塔罗师人设和动态参数。
+- **AI 接入层：** **Spring AI**。利用其统一的 `ChatClient` 接口，可以无缝切换底层大模型（如 OpenAI、智谱、百川等），也可以选择不经过 Spring AI、直接调用本机的 AI 命令行（Claude Code、Codex），并使用 `PromptTemplate` 管理复杂的塔罗师人设和动态参数。
 - **通信协议：** 使用 Server-Sent Events (SSE) 或 WebSocket 实现 AI 回复的流式输出，提升用户体验。
 - **数据存储：** * 前端：多轮对话的上下文（Conversation Memory）和抛硬币的临时状态保存在页面里，随请求发给后端，后端不存储。
   - PostgreSQL/MySQL：用于存储塔罗牌字典库（牌意、图片路径）及用户的历史占卜记录（可选）。
@@ -34,4 +34,4 @@
 3. **Spring AI Service** 介入，调用大模型分析意图，返回引导性问题，直到确定最终占卜问题。
 4. **客户端**展示抽牌动画，将选定的牌组（如 [愚者-正位, 魔术师-逆位]）发送给后端。
 5. **Prompt 组装：** 后端将“确定的问题” + “硬币结果” + “牌意基础数据” 注入 Spring AI 的 `PromptTemplate`。
-6. **模型调用与返回：** Spring AI 访问 LLM，将生成的解读通过 SSE 流式返回给前端。
+6. **模型调用与返回：** Spring AI 访问 LLM（或由后端调用本机的 AI 命令行），将生成的解读通过 SSE 流式返回给前端。

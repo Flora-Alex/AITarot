@@ -20,7 +20,7 @@
 
 ## 快速开始
 
-需要 JDK 17+、Maven、Node.js 18+，以及一个 [DeepSeek](https://platform.deepseek.com/) API Key。
+需要 JDK 17+、Maven、Node.js 18+，以及一个 [DeepSeek](https://platform.deepseek.com/) API Key。没有密钥时，也可以[用本机的 AI 命令行](#用本机的-ai-命令行可选)。
 
 ### 1. 获取代码并配置密钥
 
@@ -43,7 +43,7 @@ export DEEPSEEK_API_KEY=你的密钥
 ```
 
 > [!IMPORTANT]
-> 不要把真实密钥写进 `application.yml` 或提交到仓库。`.env` 已列入 `.gitignore`。未配置 `DEEPSEEK_API_KEY` 时后端仍会启动，但发起解读或追问只会返回错误提示。
+> 不要把真实密钥写进 `application.yml` 或提交到仓库。`.env` 已列入 `.gitignore`。未配置 `DEEPSEEK_API_KEY` 时后端仍会启动，但用 DeepSeek 发起解读或追问只会返回错误提示。
 
 ### 2. 启动后端
 
@@ -69,6 +69,39 @@ npm run dev
 > [!NOTE]
 > 仓库中的 `app.vue`、`home.vue`、`chat.vue` 是小写文件名，代码按 `App.vue`、`Home.vue`、`Chat.vue` 引用。在区分大小写的文件系统（例如 Linux）上，需要先把这三个文件改成大写开头。
 
+## 用本机的 AI 命令行（可选）
+
+默认由 DeepSeek 出解读。也可以改成调用你电脑上已经装好的 AI 命令行，这时不需要 `DEEPSEEK_API_KEY`。这个入口默认关闭，在启动后端时选择，页面上没有切换。
+
+| `TAROT_AI_PROVIDER` | 使用的 AI | 要先准备好 |
+| --- | --- | --- |
+| `deepseek`（默认） | DeepSeek API | `DEEPSEEK_API_KEY` |
+| `claude` | [Claude Code](https://code.claude.com/docs) | 能在终端运行 `claude`，并已登录 |
+| `codex` | [Codex CLI](https://github.com/openai/codex) | 能在终端运行 `codex`，并已登录 |
+
+```bash
+cd backend
+TAROT_AI_PROVIDER=claude SERVER_ADDRESS=127.0.0.1 mvn spring-boot:run
+```
+
+`SERVER_ADDRESS=127.0.0.1` 让后端只接受本机的访问。`TAROT_AI_PROVIDER` 和下面几项也可以写进 `backend/.env`，`SERVER_ADDRESS` 不行。
+
+> [!WARNING]
+> 这个入口只给在自己电脑上运行本项目的人自己用，消耗的是你自己账号的额度。不要用个人订阅的登录给别人提供服务：Claude Code 的 [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) 不允许用 Free、Pro、Max 等登录替自己的用户转发请求（2026-12-30 查看）。Codex 的条款请自行核对。
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `TAROT_CLAUDE_COMMAND`、`TAROT_CODEX_COMMAND` | `claude`、`codex` | 命令的名字或路径 |
+| `TAROT_CLAUDE_MODEL`、`TAROT_CODEX_MODEL` | `haiku`、`gpt-6-luna` | 型号 |
+| `TAROT_CLI_TIMEOUT` | `180s` | 一次最多等多久，包括排队 |
+| `TAROT_CLI_PASS_ENV` | 空 | 额外传给命令行的环境变量名，逗号分隔 |
+
+- 命令行在一个空的临时文件夹里运行，工具、MCP 和会话保存都关闭，提示词从标准输入传入。
+- 命令行只拿得到 `PATH`、`HOME`、代理设置等少数环境变量，还需要别的时，把变量名写进 `TAROT_CLI_PASS_ENV`。
+- 最多同时运行 2 个，其余排队。超时、页面断开或后端停止时，命令行会被结束。
+- Codex 仍会读取你自己的全局 `AGENTS.md`，里面的要求可能影响解读的写法。
+- 目前只在 macOS 上试过。
+
 ## 配置
 
 配置位于 [application.yml](backend/src/main/resources/application.yml)：
@@ -79,6 +112,7 @@ npm run dev
 | `spring.ai.openai.base-url` | `https://api.deepseek.com/` | 通过兼容 OpenAI 的接口接入 DeepSeek |
 | `spring.ai.openai.chat.options.model` | `deepseek-v4-flash` | 模型名称 |
 | `spring.ai.openai.chat.options.temperature` | `0.8` | 采样温度 |
+| `tarot.ai.provider` | `${TAROT_AI_PROVIDER:deepseek}` | 谁来出解读，见[用本机的 AI 命令行](#用本机的-ai-命令行可选) |
 | `server.port` | `8081` | 后端端口 |
 
 换用其他兼容 OpenAI 接口的服务时，修改 `base-url` 和 `model` 即可。[CONFIG_GUIDE.md](CONFIG_GUIDE.md) 中提到的演示模式和 `OPENAI_*`、`DEMO_MODE` 变量在当前代码中没有实现，配置请以本页为准。
@@ -88,7 +122,7 @@ npm run dev
 | 部分 | 技术 |
 | --- | --- |
 | 后端 | Java 17、Spring Boot 3.2.5、Spring AI 1.0.0-M5、Reactor |
-| 模型 | DeepSeek，兼容 OpenAI 接口 |
+| 模型 | DeepSeek，兼容 OpenAI 接口；可选本机的 Claude Code 或 Codex |
 | 前端 | Vue 3、Vite 5、Pinia、Vue Router |
 | 流式传输 | 后端返回 `Flux<String>`，前端用 `fetch` 读取响应流 |
 
@@ -112,14 +146,15 @@ AITarot/
 │   └── src/main/
 │       ├── java/com/aitarot/
 │       │   ├── AiTarotApplication.java
-│       │   ├── config/                      # ChatClient 配置
+│       │   ├── config/                      # ChatClient 配置、解读来源的设置
 │       │   ├── controller/TarotController.java
 │       │   ├── model/
 │       │   │   ├── SpreadPositionMeanings.java  # 牌阵与牌位含义
 │       │   │   └── dto/                     # 请求对象
 │       │   ├── prompt/PromptTemplates.java  # 塔罗师人设与解读模板
 │       │   └── service/
-│       │       └── TarotAiService.java      # 组装提示词与调用模型
+│       │       ├── TarotAiService.java      # 组装提示词与调用模型
+│       │       └── LocalCliService.java     # 调用本机的 AI 命令行
 │       └── resources/application.yml
 ├── frontend/
 │   ├── pics/                                # 部分小阿卡纳图片，页面暂未使用
@@ -141,7 +176,7 @@ AITarot/
 ## 当前限制
 
 - 追问时会带上之前的全部对话，没有长度限制；对话太长、超出模型上限时，追问会返回错误提示。
-- 后端是流式返回，但页面会等全文收完后再分段逐字显示。
+- 后端是流式返回，但页面会等全文收完后再分段逐字显示。用本机的 AI 命令行时，后端也是等全文出来才返回。
 - 牌库只有 22 张大阿卡纳，牌面以文字展示。
 
 ## 使用说明
