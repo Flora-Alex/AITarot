@@ -174,8 +174,9 @@ function show() {
 }
 
 .pack-sample {
-  height: 96px;
-  width: calc(96px / var(--ratio));
+  --sample-h: 96px;
+  height: var(--sample-h);
+  width: calc(var(--sample-h) / var(--ratio));
   border-radius: 6.5% / calc(6.5% / var(--ratio));
 }
 
@@ -223,4 +224,12 @@ function show() {
 }
 
 .pack-done:hover { border-color: var(--gold); }
+
+/* 大屏：六套牌排成三列两行 */
+@media (min-width: 1100px) {
+  .pack-dialog { width: min(66rem, calc(100vw - 4rem)); }
+  .pack-panel { padding: 1.6rem 1.4rem 1.4rem; }
+  .pack-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pack-sample { --sample-h: 6.5rem; }
+}
 </style>

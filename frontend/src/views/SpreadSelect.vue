@@ -332,4 +332,56 @@ const startDraw = () => {
   background: rgba(212, 168, 83, 0.08);
   box-shadow: 0 0 25px rgba(212, 168, 83, 0.12);
 }
+
+/* 大屏：五个牌阵排成一行，一眼看全 */
+@media (min-width: 1200px) {
+  .spread-select {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+
+  .top,
+  .spread-list { max-width: var(--page-w); }
+
+  .page-title { font-size: 2.4rem; }
+  .asked { font-size: 1rem; }
+
+  .spread-list {
+    /* 矮窗口里牌小一点，一屏放得下 */
+    --preview-card: clamp(1.875rem, calc((100vh - 540px) * 0.135), 3.2rem);
+    flex: 1;
+    max-height: 46rem;
+    margin: 0.7rem 0;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .spread-choice { padding: 1.1rem 1rem; }
+
+  /* 都按三行的牌阵留高度，五个名字才在同一条线上 */
+  .spread-preview {
+    flex: none;
+    height: calc((var(--preview-card) * 1.5 + 1.6875rem) * 3 + 0.6rem);
+  }
+
+  .option-fields { padding: 0 1rem 1.1rem; }
+
+  .bottom {
+    margin-left: -2rem;
+    margin-right: -2rem;
+  }
+
+  .bottom-text { font-size: 1rem; }
+}
+
+/* 一列不到 250px 时，“选择 A”放到输入框上面，框里的例子才写得下 */
+@media (min-width: 1200px) and (max-width: 1399px) {
+  /* 三个牌位名字挨得近，两边多让一点 */
+  .spread-preview { margin-left: -0.6rem; margin-right: -0.6rem; }
+
+  .option-field {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.2rem;
+  }
+}
 </style>

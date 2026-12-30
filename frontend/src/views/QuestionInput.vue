@@ -522,4 +522,112 @@ function handleContinue() {
   font-family: var(--font-body);
   line-height: 1.6;
 }
+
+/* 大屏：左边是标题和输入，右边是灵感，两栏一样高 */
+@media (min-width: 1100px) {
+  .question-container {
+    align-items: center;
+    padding: 2.5rem 2rem;
+  }
+
+  .question-card {
+    max-width: var(--page-w);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'title inspiration'
+      'subtitle inspiration'
+      'input inspiration';
+    column-gap: 2rem;
+  }
+
+  .title {
+    grid-area: title;
+    font-size: 3.4rem;
+    text-align: left;
+  }
+
+  .subtitle {
+    grid-area: subtitle;
+    margin-bottom: 2rem;
+    font-size: 1.1rem;
+    letter-spacing: 0.08em;
+    text-align: left;
+  }
+
+  .input-section {
+    grid-area: input;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+  }
+
+  .question-textarea {
+    flex: 1;
+    font-size: 1.25rem;
+  }
+
+  .char-count { font-size: 0.9rem; }
+
+  .continue-btn {
+    min-height: 3.2rem;
+    padding: 0 1.8rem;
+    font-size: 1.1rem;
+  }
+
+  .inspiration-section {
+    grid-area: inspiration;
+    padding: 2rem;
+  }
+
+  .inspiration-title { font-size: 1.15rem; }
+
+  .category-tags {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 1.4rem;
+  }
+
+  .category-tag {
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 4.2rem;
+    padding: 0 0.6rem;
+    border-radius: 12px;
+  }
+
+  .tag-icon {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
+  .tag-name { font-size: 1.05rem; }
+
+  .sub-tags { margin-bottom: 1.4rem; }
+
+  .sub-tag {
+    min-height: 2.6rem;
+    padding: 0 1.1rem;
+    font-size: 1rem;
+  }
+
+  /* 按最多的四句留好高度，换分类时两栏不会跟着变高变矮 */
+  .question-list {
+    gap: 0.6rem;
+    min-height: calc(4.1rem * 4 + 0.6rem * 3);
+  }
+
+  .question-item {
+    min-height: 4.1rem;
+    padding: 0.6rem 1.3rem;
+  }
+
+  .question-text { font-size: 1.05rem; }
+}
+
+/* 又宽又矮的窗口，上下少留一点，一屏放得下 */
+@media (min-width: 1100px) and (max-height: 800px) {
+  .question-container { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+}
 </style>

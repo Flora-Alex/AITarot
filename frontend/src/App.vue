@@ -47,6 +47,15 @@
   --font-display: 'Cinzel', 'Noto Serif SC', serif;
   --font-body: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* 大屏上内容区最宽到这里，再宽就两边留空 */
+  --page-w: 88rem;
+}
+
+/* 窗口又宽又高时，字和用 rem 写的尺寸一起放大：1857×1046 是 18px，2560×1440 是 24px。
+   宽不到 1650px 时一直是浏览器自己的字号，手机和平板不受影响 */
+html {
+  font-size: clamp(100%, min(0.97vw, 1.72vh), 150%);
 }
 
 body {

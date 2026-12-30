@@ -27,11 +27,16 @@
         </div>
       </div>
 
-      <CardPackPicker class="guide-pack" />
+      <!-- 只在大屏上显示 -->
+      <div class="guide-preview" :style="{ '--rows': spread.rows }" aria-hidden="true"><SpreadPreview :spread="spread" /></div>
 
-      <button @click="handleShuffle" class="action-btn">
-        开始洗牌
-      </button>
+      <div class="guide-actions">
+        <CardPackPicker class="guide-pack" />
+
+        <button @click="handleShuffle" class="action-btn">
+          开始洗牌
+        </button>
+      </div>
     </div>
 
     <!-- 洗牌动画 -->
@@ -142,6 +147,7 @@ import { tarotCardsList } from '../data/tarotCards'
 import BackLink from '../components/BackLink.vue'
 import CardDeck from '../components/CardDeck.vue'
 import CardPackPicker from '../components/CardPackPicker.vue'
+import SpreadPreview from '../components/SpreadPreview.vue'
 
 function shuffleCards(array) {
   const newArray = [...array]
@@ -473,6 +479,8 @@ function goToChat() {
   font-family: var(--font-body);
 }
 
+.guide-preview { display: none; }
+
 .guide-pack { margin-bottom: 2rem; }
 
 .table-pack {
@@ -648,8 +656,8 @@ function goToChat() {
 .board {
   --max-cell-w: calc((100vw - 2rem) / var(--cols));
   --slot-h: calc(var(--slot-w) * var(--ratio));
-  --cell-w: min(var(--max-cell-w), max(var(--slot-w) + 16px, 92px));
-  --cell-h: calc(var(--slot-h) + 28px);
+  --cell-w: min(var(--max-cell-w), max(var(--slot-w) + 1rem, 92px));
+  --cell-h: calc(var(--slot-h) + 1.75rem);
   position: relative;
   flex-shrink: 0;
   width: calc(var(--cell-w) * var(--cols));
@@ -667,7 +675,7 @@ function goToChat() {
 }
 
 .result .board {
-  --cell-h: calc(var(--slot-h) + 50px);
+  --cell-h: calc(var(--slot-h) + 3.125rem);
   --slot-w: min(
     190px,
     var(--max-cell-w) - 12px,
@@ -712,8 +720,8 @@ function goToChat() {
 .slot.next .slot-number { color: var(--gold-light); }
 
 .slot-label {
-  height: 22px;
-  line-height: 22px;
+  height: 1.375rem;
+  line-height: 1.375rem;
   font-size: 0.8rem;
   white-space: nowrap;
   color: var(--text-secondary);
@@ -744,8 +752,8 @@ function goToChat() {
 .slot.next .slot-label { color: var(--gold-light); }
 
 .slot-caption {
-  height: 22px;
-  line-height: 22px;
+  height: 1.375rem;
+  line-height: 1.375rem;
   font-size: 0.8rem;
   white-space: nowrap;
   color: var(--gold);
@@ -873,6 +881,169 @@ function goToChat() {
 
 .card-position.reversed {
   color: #a98bfa;
+}
+
+/* 大屏 */
+@media (min-width: 1100px) {
+  .draw-result {
+    --card-w: clamp(96px / var(--ratio), min(7.5vw, 17.25vh / var(--ratio)), 8rem);
+    /* 内容区到窗口边上的距离 */
+    --side: max(2rem, calc((100vw - var(--page-w)) / 2));
+  }
+
+  /* 指引：左边是标题、牌阵的样子和按钮，右边是每个牌位 */
+  .guide-container {
+    max-width: var(--page-w);
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr auto;
+    grid-template-areas:
+      'back back'
+      'title list'
+      'tip list'
+      'options list'
+      'preview list'
+      'actions list';
+    column-gap: 4rem;
+  }
+
+  .guide-back {
+    grid-area: back;
+    justify-self: start;
+  }
+
+  .spread-title {
+    grid-area: title;
+    font-size: 2.4rem;
+  }
+
+  .guide-tip {
+    grid-area: tip;
+    margin-bottom: 1.2rem;
+    font-size: 1rem;
+  }
+
+  .guide-options {
+    grid-area: options;
+    margin: 0 auto 1.2rem;
+  }
+
+  .guide-preview {
+    /* 三行的牌阵每张 3.6rem，一行的最大到 8rem */
+    --preview-card: min(8rem, calc(10.8rem / var(--rows)));
+    grid-area: preview;
+    align-self: center;
+    display: block;
+  }
+
+  .guide-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .guide-pack { margin-bottom: 0; }
+
+  .guide-list {
+    grid-area: list;
+    align-self: center;
+    margin-bottom: 0;
+  }
+
+  .guide-number {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .guide-title { font-size: 1.15rem; }
+  .guide-hint { font-size: 0.95rem; }
+
+  .shuffle-container {
+    scale: 1.7;
+    margin: 7rem 0 9rem;
+  }
+
+  .shuffle-text { font-size: 1.6rem; }
+
+  /* 挑牌和结果：牌阵在中间，文字在它左边，按钮在它右边，省下的高度都给牌 */
+  .table {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: 3rem;
+    align-items: center;
+    /* 抵掉页面的内边距，占满整个窗口宽 */
+    width: calc(100% + 4rem);
+    margin: 0 -2rem;
+    min-height: calc(100vh - 4rem);
+  }
+
+  .table.pick {
+    min-height: calc(100vh - 2rem);
+    grid-template-rows: 1fr auto;
+    row-gap: 12px;
+    column-gap: 3rem;
+  }
+
+  .pick-status,
+  .spread-name {
+    grid-area: 1 / 1;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .board { grid-area: 1 / 2; }
+
+  .table .action-btn {
+    grid-area: 1 / 3;
+    justify-self: start;
+    padding: 1.1rem 2rem;
+    font-size: 1.1rem;
+    white-space: nowrap;
+  }
+
+  .table .deck { grid-area: 2 / 1 / auto / -1; }
+
+  .pick-count { font-size: 1.4rem; }
+
+  .pick-next {
+    margin-top: 0.4rem;
+    font-size: 1.1rem;
+  }
+
+  .spread-name {
+    margin-bottom: 0;
+    padding: 0;
+    font-size: 2rem;
+  }
+
+  .table-pack,
+  .pick .table-pack { right: var(--side); }
+  .table-back { left: var(--side); }
+
+  /* 左右两边各留 20rem 给文字和按钮 */
+  .board {
+    --max-cell-w: calc((min(100vw, 96rem) - 40rem) / var(--cols));
+    --cell-w: min(var(--max-cell-w), var(--slot-w) + 4rem);
+  }
+
+  .pick .board {
+    --slot-w: min(
+      12rem,
+      var(--max-cell-w) - 1rem,
+      ((100vh - var(--card-w) * 1.6 * var(--ratio) - 48px - 3rem) / var(--rows) - 1.75rem) / var(--ratio)
+    );
+  }
+
+  .result .board {
+    --slot-w: min(18rem, var(--max-cell-w) - 1rem, ((100vh - 5rem) / var(--rows) - 3.125rem) / var(--ratio));
+    margin-bottom: 0;
+  }
+
+  .slot-label,
+  .slot-caption { font-size: 0.9rem; }
 }
 
 /* 系统设了“减少动态效果” */

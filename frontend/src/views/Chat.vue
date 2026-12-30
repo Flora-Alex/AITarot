@@ -1,5 +1,5 @@
 <template>
-  <div class="chat">
+  <div class="chat" :class="{ wide }">
     <!-- 星空背景 -->
     <div class="starfield">
       <div v-for="i in 40" :key="i" class="star" :class="`star-${i}`"></div>
@@ -23,15 +23,20 @@
 
     <!-- 消息区域。出字时点一下就直接看全文 -->
     <div ref="scroller" class="chat-messages" tabindex="0" aria-label="解读和追问" @scroll="onScroll" @click="stopReveal">
-      <!-- 这次占卜的问题和牌：一直贴在顶上，往下滚时只留一行。它浮在消息上面，收起展开时正文不会跳 -->
+      <!-- 这次占卜的问题和牌。大屏上固定在左边，牌按牌阵的形状摆开；
+           窄屏上一直贴在顶上，往下滚时只留一行。它浮在消息上面，收起展开时正文不会跳 -->
       <div class="context-dock">
         <section
           ref="contextEl"
           class="context"
-          :class="{ slim: scrolled && !expanded, large: !hasReading }"
+          :class="{ slim: !wide && scrolled && !expanded, large: !wide && !hasReading }"
           aria-label="这次占卜的问题和牌"
         >
-          <button type="button" class="context-question" :aria-expanded="expanded" @click="toggleContext">
+          <div v-if="wide" class="context-question">
+            <span class="context-label">所问</span>
+            <span class="context-text full">{{ sessionStore.question }}</span>
+          </div>
+          <button v-else type="button" class="context-question" :aria-expanded="expanded" @click="toggleContext">
             <span class="context-label">所问</span>
             <span class="context-text" :class="{ full: expanded }">{{ sessionStore.question }}</span>
             <span class="context-brief" aria-hidden="true">{{ cardsBrief }}</span>
@@ -42,27 +47,29 @@
           <div class="context-detail">
             <p v-for="(text, name) in options" :key="name" class="context-option">{{ name === 'optionA' ? 'A' : 'B' }}：{{ text }}</p>
             <p class="context-spread">{{ spreadTitle }}</p>
-            <ul class="context-cards" :style="{ '--count': cards.length, '--ratio': cardPackStore.current.ratio }">
-              <li v-for="card in cards" :key="card.id" class="context-card">
-                <img
-                  v-if="card.face"
-                  class="context-face"
-                  :class="{ reversed: !card.upright }"
-                  :src="card.face"
-                  alt=""
-                  @error="failedFaces.add(card.face)"
-                />
-                <span class="context-card-text">
-                  <span class="context-position">{{ card.position }}</span>
-                  <span class="context-name">{{ card.nameCn }} <span class="context-way" :class="{ reversed: !card.upright }">{{ card.upright ? '正位' : '逆位' }}</span></span>
-                </span>
-              </li>
-            </ul>
+            <div class="context-board" :class="{ 'one-row': rows === 1 }">
+              <ul class="context-cards" :style="{ '--count': cards.length, '--cols': cols, '--rows': rows, '--ratio': cardPackStore.current.ratio }">
+                <li v-for="card in cards" :key="card.id" class="context-card" :style="{ '--x': card.x, '--y': card.y }">
+                  <img
+                    v-if="card.face"
+                    class="context-face"
+                    :class="{ reversed: !card.upright }"
+                    :src="card.face"
+                    alt=""
+                    @error="failedFaces.add(card.face)"
+                  />
+                  <span class="context-card-text">
+                    <span class="context-position">{{ card.position }}</span>
+                    <span class="context-name">{{ card.nameCn }} <span class="context-way" :class="{ reversed: !card.upright }">{{ card.upright ? '正位' : '逆位' }}</span></span>
+                  </span>
+                </li>
+              </ul>
+            </div>
           </div>
         </section>
       </div>
 
-      <div class="message-list" :style="{ paddingTop: `${contextHeight}px` }">
+      <div class="message-list" :class="{ blank: !hasReading }" :style="wide ? null : { paddingTop: `${contextHeight}px` }">
         <div ref="logEl" role="log" aria-label="对话" :aria-busy="Boolean(reveal)">
           <div
             v-for="(item, idx) in shownMessages"
@@ -85,6 +92,14 @@
 
         <!-- 等回复 -->
         <div class="waiting" :class="{ active: isLoading }">
+          <!-- 大屏上等首次解读时，右边整块显示星盘和提示 -->
+          <svg v-if="wide && !hasReading" class="waiting-wheel" viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="96" />
+            <circle cx="100" cy="100" r="82" />
+            <path v-for="i in 12" :key="i" d="M100 4v14" :transform="`rotate(${i * 30} 100 100)`" />
+            <path v-for="i in 4" :key="`star-${i}`" d="M100 26L108 92L100 100L92 92Z" :transform="`rotate(${i * 90} 100 100)`" />
+            <path v-for="i in 4" :key="`ray-${i}`" d="M100 48L105 95L100 100L95 95Z" :transform="`rotate(${i * 90 + 45} 100 100)`" />
+          </svg>
           <div class="oracle-orb"></div>
           <div>
             <p role="status">{{ waitingText }}</p>
@@ -162,14 +177,24 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const hasReading = computed(() => sessionStore.messages.length > 0)
 
-/* ===== 顶上的问题和牌 ===== */
+// 窗口够宽时分左右两栏，样式都写在 .wide 下面
+const wideQuery = window.matchMedia('(min-width: 1200px)')
+const wide = ref(wideQuery.matches)
+const updateWide = () => {
+  wide.value = wideQuery.matches
+  // 变窄以后，顶上那块先按没滚过算，好重新量它的高度
+  scrolled.value = false
+}
 
-const { name: spreadTitle, positions } = sessionStore.selectedSpread
+/* ===== 问题和牌 ===== */
+
+const { name: spreadTitle, positions, cols, rows } = sessionStore.selectedSpread
 const failedFaces = reactive(new Set()) // 加载失败的牌面图
 
 const cards = computed(() => sessionStore.selectedCards.map((card, i) => {
   const face = cardPackStore.current.faces[card.id]
-  return { ...card, position: positions[i].name, face: failedFaces.has(face) ? undefined : face }
+  const { name, x, y } = positions[i]
+  return { ...card, position: name, x, y, face: failedFaces.has(face) ? undefined : face }
 }))
 const cardsBrief = computed(() => cards.value.map(card => card.nameCn + (card.upright ? '正' : '逆')).join(' · '))
 
@@ -205,7 +230,7 @@ const onScroll = () => {
 
 // 正文上面留出它没收起时的高度；收起以后不跟着变
 const contextObserver = new ResizeObserver(() => {
-  if (!scrolled.value) contextHeight.value = contextEl.value.offsetHeight
+  if (!wide.value && !scrolled.value) contextHeight.value = contextEl.value.offsetHeight
 })
 
 /* ===== 解读和追问 ===== */
@@ -369,8 +394,6 @@ const shownMessages = computed(() => {
 
 /* ===== 滚动 ===== */
 
-const SLIM_HEIGHT = 56 // 收成一行的顶条连同下面的空，和样式里 .message 的 scroll-margin-top 一致
-
 const isAtBottom = () => {
   const { scrollTop, clientHeight, scrollHeight } = scroller.value
   return scrollHeight - scrollTop - clientHeight < 80
@@ -391,7 +414,9 @@ const fitTail = async () => {
   const question = logEl.value?.children[index]
   if (!question) return
   const below = tailEl.value.getBoundingClientRect().top - question.getBoundingClientRect().top
-  tailSpace.value = Math.max(0, scroller.value.clientHeight - SLIM_HEIGHT - below)
+  // 问话停下来的位置离顶上多远，由样式里的 scroll-margin-top 定
+  const above = parseFloat(getComputedStyle(question).scrollMarginTop)
+  tailSpace.value = Math.max(0, scroller.value.clientHeight - above - below)
   await nextTick()
   return question
 }
@@ -480,6 +505,7 @@ const icons = {
 }
 
 onMounted(() => {
+  wideQuery.addEventListener('change', updateWide)
   contextObserver.observe(contextEl.value)
   if (!hasReading.value) {
     request()
@@ -495,6 +521,7 @@ onUnmounted(() => {
   clearInterval(waitTimer)
   cancelAnimationFrame(revealFrame)
   contextObserver.disconnect()
+  wideQuery.removeEventListener('change', updateWide)
 })
 </script>
 
@@ -821,7 +848,7 @@ button:focus-visible,
   display: flex;
   max-width: 88%;
   margin-top: 1.2rem;
-  scroll-margin-top: 56px;
+  scroll-margin-top: 56px; /* 收成一行的顶条连同下面的空 */
   animation: messageAppear 0.5s ease both;
 }
 
@@ -1347,9 +1374,188 @@ button:focus-visible,
   }
 }
 
+/* ===== 大屏：左边固定放问题和牌，右边是解读和追问 ===== */
+.wide {
+  /* 两栏加中间的空一共 88rem；--side 是内容区到窗口边上的距离。
+     右栏 43rem 时，正文一行 40 个字 */
+  --side: max(2rem, calc((100vw - var(--page-w)) / 2));
+  --inner: calc(100vw - var(--side) * 2);
+  --gap: 2.5rem;
+  --right: min(43rem, var(--inner) * 0.52);
+  --left: calc(var(--inner) - var(--gap) - var(--right));
+  max-width: none;
+}
+
+.wide .chat-header {
+  padding-left: var(--side);
+  padding-right: var(--side);
+}
+
+/* 滚动的是整个窗口宽，鼠标停在左栏或两边的空白上也能滚右边的解读 */
+.wide .chat-messages {
+  container-type: size;
+  display: grid;
+  grid-template-columns: var(--left) var(--right);
+  column-gap: var(--gap);
+  padding-left: var(--side);
+}
+
+/* 100cqh 是这块滚动区看得见的高度 */
+.wide .context-dock {
+  height: 100cqh;
+  padding-top: 1rem;
+}
+
+.wide .context {
+  position: static;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 1.2rem 1.4rem;
+  border: 1px solid rgba(212, 168, 83, 0.16);
+  border-radius: 14px;
+  background: rgba(13, 16, 32, 0.7);
+}
+
+.wide .context-question {
+  flex-shrink: 0;
+  max-height: 25cqh;
+  overflow-y: auto;
+  padding: 0;
+  gap: 0.8rem;
+  font-size: 1.2rem;
+  cursor: auto;
+}
+
+.wide .context-label { font-size: 0.9rem; }
+
+.wide .context-detail {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wide .context-option { font-size: 0.95rem; }
+
+.wide .context-spread {
+  margin: 0.3rem 0 0.8rem;
+  font-size: 1rem;
+}
+
+.wide .context-board {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+/* 牌按牌阵的列和行摆，大小按剩下的地方算。有好几行时字写在牌的右边，牌才大得起来 */
+.wide .context-cards {
+  --cell-w: calc(100cqw / var(--cols));
+  --cell-h: calc(100cqh / var(--rows));
+  --face-w: min(var(--cell-w) - 5.1rem, (var(--cell-h) - 0.8rem) / var(--ratio));
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wide .context-card {
+  position: absolute;
+  left: calc(var(--cell-w) * var(--x));
+  top: calc(var(--cell-h) * var(--y));
+  width: var(--cell-w);
+  height: var(--cell-h);
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.wide .context-face {
+  --face-w: inherit;
+  box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.45);
+}
+
+.wide .context-card-text { width: 4.4rem; }
+.wide .context-position { font-size: 0.85rem; }
+.wide .context-name { font-size: 1rem; }
+.wide .context-way { font-size: 0.85rem; }
+
+/* 只有一行时字写在牌下面 */
+.wide .one-row .context-cards {
+  --face-w: min(18rem, var(--cell-w) - 1rem, (var(--cell-h) - 4rem) / var(--ratio));
+}
+
+.wide .one-row .context-card {
+  flex-direction: column;
+  text-align: center;
+}
+
+.wide .one-row .context-card-text { width: auto; }
+
+.wide .message-list {
+  min-height: 100cqh;
+  padding: 0 0 2rem;
+}
+
+/* 还没有解读：等待和没成功的提示放在右栏正中 */
+.wide .message-list.blank {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 0 0;
+}
+
+.wide .blank .waiting.active {
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  margin-top: 0;
+  border: 1px solid rgba(212, 168, 83, 0.16);
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 42%, rgba(212, 168, 83, 0.1), rgba(13, 16, 32, 0.7) 60%);
+  font-size: 1.35rem;
+  text-align: center;
+  position: relative;
+}
+
+.waiting-wheel {
+  width: min(20rem, 45cqh);
+  height: min(20rem, 45cqh);
+  fill: rgba(212, 168, 83, 0.06);
+  stroke: var(--gold);
+  stroke-width: 0.8;
+  opacity: 0.75;
+  animation: wheelTurn 40s linear infinite;
+}
+
+@keyframes wheelTurn {
+  to { transform: rotate(360deg); }
+}
+
+.wide .blank .oracle-orb { display: none; }
+.wide .blank .waiting-time { font-size: 1.05rem; }
+.wide .blank .failure { margin: auto 0; }
+
+.wide .message { scroll-margin-top: 1rem; }
+.wide .message:first-child { margin-top: 1rem; }
+.wide .message.assistant { max-width: none; }
+.wide .section-title { font-size: 1rem; }
+
+.wide .chat-input {
+  padding-left: calc(var(--side) + var(--left) + var(--gap));
+  padding-right: 0;
+}
+
+.wide .input-wrapper { width: var(--right); }
+.wide .skip-btn { left: calc(var(--side) + var(--left) + var(--gap) + var(--right) / 2); }
+
 @media (prefers-reduced-motion: reduce) {
   .star,
   .message,
+  .waiting-wheel,
   .oracle-orb {
     animation: none;
   }

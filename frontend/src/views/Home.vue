@@ -5,6 +5,11 @@
       <div v-for="i in 30" :key="i" class="star" :class="`star-${i}`"></div>
     </div>
 
+    <!-- 大屏上两边各摆一把牌，用的是选中的牌面 -->
+    <div v-for="(fan, side) in fans" :key="side" class="fan" :class="`fan-${side}`" :style="{ '--ratio': pack.ratio }" aria-hidden="true">
+      <img v-for="(face, i) in fan" :key="i" class="fan-card" :style="{ '--turn': i - 1 }" :src="face" alt="" />
+    </div>
+
     <div class="hero">
       <!-- 装饰纹样 -->
       <div class="ornament-top">
@@ -41,11 +46,30 @@
 </template>
 
 <script setup>
+import { computed, ref, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
+import { useCardPackStore } from '../store/cardPack'
 
 const router = useRouter()
 const sessionStore = useSessionStore()
+const cardPackStore = useCardPackStore()
+
+const pack = computed(() => cardPackStore.current)
+
+// 窄屏不放牌，图也不下载。1200px 和样式里的一致
+const wideQuery = window.matchMedia('(min-width: 1200px)')
+const wide = ref(wideQuery.matches)
+const updateWide = () => { wide.value = wideQuery.matches }
+wideQuery.addEventListener('change', updateWide)
+onUnmounted(() => wideQuery.removeEventListener('change', updateWide))
+
+// 没有图的牌用牌背代替
+const fans = computed(() => {
+  if (!wide.value) return {}
+  const facesOf = (ids) => ids.map(id => pack.value.faces[id] ?? pack.value.back)
+  return { left: facesOf(['moon', 'high-priestess', 'star']), right: facesOf(['magician', 'sun', 'world']) }
+})
 
 const startDivination = () => {
   sessionStore.startOver()
@@ -210,5 +234,60 @@ const startDivination = () => {
 .start-btn .btn-text {
   position: relative;
   z-index: 1;
+}
+
+/* 大屏：标题在中间，两边各一把牌 */
+@media (min-width: 1200px) {
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: 'left hero right';
+    padding: 0 max(2rem, calc((100% - var(--page-w)) / 2));
+  }
+
+  .hero {
+    grid-area: hero;
+    width: 28rem;
+  }
+
+  .title { font-size: 7rem; }
+  .title-sub { font-size: 1.2rem; }
+  .subtitle { font-size: 1.35rem; }
+  .subtitle-hint { font-size: 1rem; }
+
+  .start-btn {
+    padding: 1.2rem 4rem;
+    font-size: 1.15rem;
+  }
+
+  .fan {
+    /* 三张牌转开以后，整把的宽度约是牌高的 1.36 倍 */
+    --fan-h: min(20rem, 22vw);
+    position: relative;
+    z-index: 1;
+    justify-self: center;
+    width: calc(var(--fan-h) / var(--ratio));
+    height: var(--fan-h);
+  }
+
+  .fan-left { grid-area: left; }
+  .fan-right { grid-area: right; }
+
+  .fan-card {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 6.5% / calc(6.5% / var(--ratio));
+    box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.55);
+    transform: rotate(calc(var(--turn) * 16deg));
+    transform-origin: 50% 130%;
+  }
+}
+
+/* 1400px 以上才放得下更大的标题 */
+@media (min-width: 1400px) {
+  .hero { width: 32rem; }
+  .title { font-size: 8rem; }
 }
 </style>
