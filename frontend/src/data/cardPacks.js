@@ -29,5 +29,12 @@ export const cardPacks = [
     intro: '刀刻的黑线，朱红、靛蓝、土黄三色套印',
     ratio: 520 / 300,
     titled: true
+  },
+  {
+    id: 'stained-glass',
+    name: '彩色玻璃',
+    intro: '铅线拼起的彩色玻璃，像教堂的花窗',
+    ratio: 3 / 2,
+    titled: false
   }
 ]
