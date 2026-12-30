@@ -51,12 +51,10 @@
               <ul class="context-cards" :style="{ '--count': cards.length, '--cols': cols, '--rows': rows, '--ratio': cardPackStore.current.ratio }">
                 <li v-for="card in cards" :key="card.id" class="context-card" :style="{ '--x': card.x, '--y': card.y }">
                   <img
-                    v-if="card.face"
                     class="context-face"
                     :class="{ reversed: !card.upright }"
-                    :src="card.face"
+                    :src="cardPackStore.current.faces[card.id]"
                     alt=""
-                    @error="failedFaces.add(card.face)"
                   />
                   <span class="context-card-text">
                     <span class="context-position">{{ card.position }}</span>
@@ -164,7 +162,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../store/session'
 import { useCardPackStore } from '../store/cardPack'
@@ -189,12 +187,10 @@ const updateWide = () => {
 /* ===== 问题和牌 ===== */
 
 const { name: spreadTitle, positions, cols, rows } = sessionStore.selectedSpread
-const failedFaces = reactive(new Set()) // 加载失败的牌面图
 
 const cards = computed(() => sessionStore.selectedCards.map((card, i) => {
-  const face = cardPackStore.current.faces[card.id]
   const { name, x, y } = positions[i]
-  return { ...card, position: name, x, y, face: failedFaces.has(face) ? undefined : face }
+  return { ...card, position: name, x, y }
 }))
 const cardsBrief = computed(() => cards.value.map(card => card.nameCn + (card.upright ? '正' : '逆')).join(' · '))
 

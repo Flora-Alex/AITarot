@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { cardPacks } from '../data/cardPacks'
 import { tarotCardsList } from '../data/tarotCards'
-import plainBack from '../assets/card-back.svg'
 
 const STORAGE_KEY = 'aitarot-card-pack'
 
@@ -19,30 +18,13 @@ for (const [path, url] of Object.entries(files)) {
   images[pack][file.replace(/\.\w+$/, '')] = url
 }
 
-// 没有图的兜底：只写牌名和正逆位
-const textPack = {
-  id: 'text',
-  name: '文字版',
-  intro: '只写牌名和正逆位，简单清楚',
-  ratio: 3 / 2,
-  titled: true,
-  back: plainBack,
-  faces: {}
-}
-
-// 一张图都没有的牌包先不显示
-const packs = cardPacks.filter(pack => images[pack.id]).map(pack => {
-  const { back, ...faces } = images[pack.id]
-  return {
-    ...pack,
-    back: back ?? plainBack,
-    faces,
-    missing: tarotCardsList.filter(card => !faces[card.id]).length,
-    complete: Boolean(back) && tarotCardsList.every(card => faces[card.id])
-  }
-})
-const defaultPack = packs.find(pack => pack.complete) ?? textPack
-packs.push(textPack)
+// 22 张牌面和牌背都齐了的牌包才显示，所以用到时每张牌都有图
+const packs = cardPacks
+  .map(pack => {
+    const { back, ...faces } = images[pack.id] ?? {}
+    return { ...pack, back, faces }
+  })
+  .filter(pack => pack.back && tarotCardsList.every(card => pack.faces[card.id]))
 
 // 浏览器禁用了存储时，读写都会抛错，这时只在本次打开期间有效
 function load() {
@@ -62,9 +44,9 @@ function save(id) {
 }
 
 export const useCardPackStore = defineStore('cardPack', () => {
-  // 只有自己选过才记下来；没选过的，以后有新画全的牌包时会自动换成默认的那套
+  // 只有自己选过才记下来；没选过的，或者选过的那套已经没有了，用清单里的第一套
   const selectedId = ref(load())
-  const current = computed(() => packs.find(pack => pack.id === selectedId.value) ?? defaultPack)
+  const current = computed(() => packs.find(pack => pack.id === selectedId.value) ?? packs[0])
 
   const select = (id) => {
     selectedId.value = id

@@ -75,15 +75,13 @@
               <div v-if="currentStep === 'result'" class="card-face card-front">
                 <span class="card-name">{{ cardsResult[slot].nameCn }}</span>
                 <span class="card-position" :class="{ reversed: !cardsResult[slot].upright }">{{ cardsResult[slot].upright ? '正位' : '逆位' }}</span>
-                <!-- 牌面图盖在文字上面；没有图或加载失败时，露出来的就是文字牌面 -->
+                <!-- 牌面图盖在文字上面；图加载失败时藏起来，露出牌名和正逆位 -->
                 <img
-                  v-if="faceOf(cardsResult[slot])"
-                  :key="faceOf(cardsResult[slot])"
+                  :key="pack.id"
                   class="card-image"
                   :class="{ reversed: !cardsResult[slot].upright }"
-                  :src="faceOf(cardsResult[slot])"
+                  :src="pack.faces[cardsResult[slot].id]"
                   alt=""
-                  @error="failedFaces.add(faceOf(cardsResult[slot]))"
                 />
               </div>
             </div>
@@ -97,7 +95,7 @@
           </div>
           <div class="slot-label">{{ position.name }}</div>
           <div
-            v-if="currentStep === 'result' && faceOf(cardsResult[slot])"
+            v-if="currentStep === 'result'"
             class="slot-caption"
             :class="{ reversed: !cardsResult[slot].upright }"
             aria-hidden="true"
@@ -172,12 +170,6 @@ const packStyle = computed(() => ({
   '--back': `url(${JSON.stringify(pack.value.back)})`,
   '--ratio': pack.value.ratio
 }))
-const failedFaces = reactive(new Set()) // 加载失败的牌面图
-
-const faceOf = (card) => {
-  const url = pack.value.faces[card.id]
-  return failedFaces.has(url) ? undefined : url
-}
 
 // 写在牌面图旁边的字。图里带牌名的不重复写；逆位时图里的牌名倒过来了，还是要写
 const captionOf = (card) => {

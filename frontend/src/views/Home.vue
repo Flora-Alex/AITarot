@@ -61,10 +61,9 @@ const updateWide = () => { wide.value = wideQuery.matches }
 wideQuery.addEventListener('change', updateWide)
 onUnmounted(() => wideQuery.removeEventListener('change', updateWide))
 
-// 没有图的牌用牌背代替
 const fans = computed(() => {
   if (!wide.value) return {}
-  const facesOf = (ids) => ids.map(id => pack.value.faces[id] ?? pack.value.back)
+  const facesOf = (ids) => ids.map(id => pack.value.faces[id])
   return { left: facesOf(['moon', 'high-priestess', 'star']), right: facesOf(['magician', 'sun', 'world']) }
 })
 

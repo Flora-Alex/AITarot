@@ -29,14 +29,10 @@
           >
             <span class="pack-samples" :style="{ '--ratio': pack.ratio }">
               <img class="pack-sample" :src="pack.back" alt="" />
-              <template v-for="card in sampleCards" :key="card.id">
-                <img v-if="pack.faces[card.id]" class="pack-sample" :src="pack.faces[card.id]" alt="" />
-                <span v-else class="pack-sample pack-sample-text" aria-hidden="true">{{ card.nameCn }}</span>
-              </template>
+              <img v-for="id in sampleIds" :key="id" class="pack-sample" :src="pack.faces[id]" alt="" />
             </span>
             <span class="pack-name">{{ pack.name }}<span v-if="pack.id === store.current.id" class="pack-current">正在用</span></span>
             <span class="pack-intro">{{ pack.intro }}</span>
-            <span v-if="pack.missing" class="pack-missing">还有 {{ pack.missing }} 张没画好，先用文字代替</span>
           </button>
         </div>
 
@@ -49,7 +45,6 @@
 <script setup>
 import { ref } from 'vue'
 import { useCardPackStore } from '../store/cardPack'
-import { tarotCardsList } from '../data/tarotCards'
 
 defineProps({
   // 放在角落里：窄屏只显示牌背，不显示字
@@ -57,7 +52,7 @@ defineProps({
 })
 
 const store = useCardPackStore()
-const sampleCards = ['fool', 'moon', 'death'].map(id => tarotCardsList.find(card => card.id === id))
+const sampleIds = ['fool', 'moon', 'death']
 
 const dialogEl = ref(null)
 const opened = ref(false)
@@ -162,15 +157,6 @@ function show() {
   border-radius: 6.5% / calc(6.5% / var(--ratio));
 }
 
-.pack-sample-text {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(212, 168, 83, 0.35);
-  background: linear-gradient(145deg, #252b45, #1a1f35);
-  font-size: 0.8rem;
-}
-
 .pack-name {
   font-size: 1rem;
   font-weight: 600;
@@ -188,11 +174,6 @@ function show() {
   color: var(--text-secondary);
 }
 
-.pack-missing {
-  font-size: 0.8rem;
-  color: var(--gold-dim);
-}
-
 .pack-done {
   margin-top: 1rem;
   padding: 0.6rem 2.5rem;
@@ -200,7 +181,7 @@ function show() {
   letter-spacing: 0.2em;
 }
 
-/* 大屏：六套牌排成三列两行 */
+/* 大屏：一行放三套 */
 @media (min-width: 1100px) {
   .pack-dialog { width: min(66rem, calc(100vw - 4rem)); }
   .pack-panel { padding: 1.6rem 1.4rem 1.4rem; }

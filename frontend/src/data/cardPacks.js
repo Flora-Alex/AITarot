@@ -1,4 +1,4 @@
-// 牌包清单，按这个顺序显示；默认用第一套画全了的。
+// 牌包清单，按这个顺序显示，默认用第一套；图没齐的先不显示。
 // 图放在 assets/card-packs/<id>/ 里，文件名是牌的 id（见 tarotCards.js），牌背叫 back。
 // ratio 是图的高除以宽；titled 表示图里已经带了牌名，页面就不再重复写。
 export const cardPacks = [
