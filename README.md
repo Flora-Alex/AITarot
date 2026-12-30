@@ -69,9 +69,6 @@ npm run dev
 
 访问 <http://localhost:5173>。开发服务器会把 `/api` 转发到后端的 `8081` 端口。
 
-> [!NOTE]
-> 仓库中的 `app.vue`、`home.vue`、`chat.vue` 是小写文件名，代码按 `App.vue`、`Home.vue`、`Chat.vue` 引用。在区分大小写的文件系统（例如 Linux）上，需要先把这三个文件改成大写开头。
-
 ## 用本机的 AI 命令行（可选）
 
 默认由 DeepSeek 出解读。也可以改成调用你电脑上已经装好的 AI 命令行，这时不需要 `DEEPSEEK_API_KEY`。这个入口默认关闭，在启动后端时选择，页面上没有切换。
@@ -181,11 +178,11 @@ AITarot/
 │   │   ├── components/SpreadPreview.vue     # 牌阵摆法的缩小图
 │   │   ├── components/BackLink.vue          # 返回上一步
 │   │   └── views/
-│   │       ├── home.vue                     # 首页
+│   │       ├── Home.vue                     # 首页
 │   │       ├── QuestionInput.vue            # 输入问题
 │   │       ├── SpreadSelect.vue             # 选择牌阵
 │   │       ├── DrawResult.vue               # 洗牌、挑牌与结果
-│   │       └── chat.vue                     # 解读与追问
+│   │       └── Chat.vue                     # 解读与追问
 │   ├── scripts/import-card-pack.mjs         # 把画好的一套牌面放进项目
 │   └── vite.config.js
 ├── .env.example
